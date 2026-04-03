@@ -5,337 +5,211 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Présentoir Pro — Ray-Ban</title>
 <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
-<!-- Microsoft Authentication Library -->
-<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.10.0/lib/msal-browser.min.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: system-ui, -apple-system, sans-serif; background: #f0f0ec; color: #222; min-height: 100vh; }
-
-/* LOADING */
-#screen-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; gap:16px; }
-.spinner { width:36px; height:36px; border:3px solid #e0e0e0; border-top-color:#0078d4; border-radius:50%; animation:spin 0.8s linear infinite; }
-@keyframes spin { to { transform:rotate(360deg); } }
-.loading-txt { font-size:13px; color:#888; text-align:center; max-width:280px; line-height:1.6; }
-
-/* LOGIN */
-#screen-login { display:none; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; padding:32px; }
-.login-card { background:#fff; border-radius:16px; border:1px solid #e0e0e0; padding:40px 32px; text-align:center; max-width:360px; width:100%; box-shadow:0 4px 24px rgba(0,0,0,0.08); }
-.login-logo { font-size:40px; margin-bottom:16px; }
-.login-title { font-size:20px; font-weight:500; margin-bottom:8px; }
-.login-sub { font-size:13px; color:#888; margin-bottom:28px; line-height:1.6; }
-.btn-login { width:100%; padding:14px; border-radius:10px; border:none; background:#0078d4; color:#fff; font-size:15px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; transition:background 0.15s; }
-.btn-login:hover { background:#106ebe; }
-.btn-login svg { width:20px; height:20px; }
-.login-note { font-size:11px; color:#bbb; margin-top:16px; line-height:1.5; }
-
-/* ACCUEIL */
-#screen-home { display:none; flex-direction:column; min-height:100vh; }
-.home-hero { background:#0078d4; color:#fff; padding:40px 28px 32px; text-align:center; }
-.home-hero h1 { font-size:24px; font-weight:500; letter-spacing:-0.02em; margin-bottom:4px; }
-.home-hero p { font-size:13px; color:rgba(255,255,255,0.7); }
-.home-user { font-size:11px; color:rgba(255,255,255,0.5); margin-top:8px; }
-.home-body { padding:24px 20px; max-width:600px; margin:0 auto; width:100%; flex:1; }
-.home-section-title { font-size:11px; font-weight:500; color:#888; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px; display:flex; align-items:center; gap:8px; }
-.store-list { display:flex; flex-direction:column; gap:8px; margin-bottom:18px; }
-.store-card { background:#fff; border-radius:12px; border:1px solid #e0e0e0; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; transition:all 0.15s; }
-.store-card:hover { border-color:#0078d4; box-shadow:0 2px 8px rgba(0,120,212,0.1); }
-.store-card-left { display:flex; align-items:center; gap:12px; }
-.store-avatar { width:40px; height:40px; border-radius:10px; background:#e8f2fc; display:flex; align-items:center; justify-content:center; font-size:18px; }
-.store-name { font-size:14px; font-weight:500; }
-.store-meta { font-size:11px; color:#aaa; margin-top:2px; }
-.store-arrow { font-size:18px; color:#ccc; }
-.btn-new-store { width:100%; padding:14px; border-radius:12px; border:1.5px dashed #ccc; background:transparent; color:#555; font-size:14px; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; gap:8px; }
-.btn-new-store:hover { border-color:#0078d4; color:#0078d4; background:#e8f2fc; }
-.home-footer { padding:0 20px 20px; max-width:600px; margin:0 auto; width:100%; display:flex; justify-content:space-between; align-items:center; }
-.sync-badge { font-size:10px; padding:3px 10px; border-radius:20px; }
-.sync-badge.ok { background:#e8f2fc; color:#0078d4; border:1px solid #a8d4f5; }
-.sync-badge.syncing { background:#fffbeb; color:#92400e; border:1px solid #fcd34d; }
-.sync-badge.error { background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5; }
-.btn-logout { font-size:11px; color:#bbb; background:none; border:none; cursor:pointer; }
-.btn-logout:hover { color:#888; }
-
-/* SETUP */
-#screen-setup { display:none; min-height:100vh; }
-.setup-header { background:#111; color:#fff; padding:16px 20px; display:flex; align-items:center; gap:14px; }
-.setup-header h2 { font-size:15px; font-weight:500; }
-.btn-back { background:transparent; border:none; color:#888; font-size:20px; cursor:pointer; line-height:1; padding:0; }
-.btn-back:hover { color:#fff; }
-.setup-progress { height:3px; background:#2a2a2a; }
-.setup-bar { height:100%; background:#0078d4; transition:width 0.3s; }
-.setup-body { max-width:540px; margin:0 auto; padding:28px 20px; }
-.setup-step { display:none; }
-.setup-step.active { display:block; }
-.setup-step h3 { font-size:19px; font-weight:500; margin-bottom:5px; }
-.setup-step > p { font-size:13px; color:#777; margin-bottom:22px; }
-.field-group { margin-bottom:16px; }
-.field-label { font-size:12px; font-weight:500; color:#555; margin-bottom:5px; display:block; }
-.field-input { width:100%; padding:10px 13px; border:1px solid #ddd; border-radius:9px; font-size:14px; background:#fafafa; }
-.field-input:focus { outline:none; border-color:#0078d4; background:#fff; }
-.field-hint { font-size:11px; color:#aaa; margin-top:3px; }
-.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.type-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
-.type-card { border-radius:12px; border:1.5px solid #e0e0e0; background:#fff; padding:18px 14px; text-align:center; cursor:pointer; transition:all 0.15s; }
-.type-card.selected { border-color:#0078d4; background:#e8f2fc; }
-.type-icon { font-size:26px; margin-bottom:8px; }
-.type-name { font-size:13px; font-weight:500; }
-.type-desc { font-size:11px; color:#aaa; margin-top:2px; }
-.wall-tabs-setup { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
-.wall-tab-btn { padding:5px 14px; border-radius:7px; border:1px solid #ddd; background:#f5f5f2; font-size:12px; cursor:pointer; color:#666; }
-.wall-tab-btn.active { background:#e8f2fc; border-color:#0078d4; color:#0078d4; }
-.sections-list { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; max-height:300px; overflow-y:auto; }
-.section-item { background:#fff; border:1px solid #e8e8e8; border-radius:8px; padding:9px 11px; display:flex; align-items:center; gap:7px; }
-.section-item input[type=text] { border:none; background:transparent; font-size:13px; flex:1; color:#222; outline:none; min-width:0; }
-.section-num-input { width:42px; text-align:center; border:1px solid #eee; border-radius:5px; padding:3px; font-size:12px; color:#555; }
-.btn-del { background:none; border:none; color:#fca5a5; cursor:pointer; font-size:16px; padding:0 2px; }
-.btn-del:hover { color:#ef4444; }
-.btn-add-section { background:transparent; border:1.5px dashed #ddd; border-radius:8px; padding:8px; width:100%; font-size:12px; color:#999; cursor:pointer; }
-.btn-add-section:hover { border-color:#0078d4; color:#0078d4; }
-.vitrine-config { background:#fff; border:1px solid #e0e0e0; border-radius:10px; padding:14px; margin-bottom:10px; }
-.vitrine-config h4 { font-size:13px; font-weight:500; margin-bottom:10px; color:#333; }
-.setup-nav { display:flex; gap:10px; margin-top:24px; }
-.btn-prev { flex:1; padding:12px; border-radius:10px; border:1px solid #ddd; background:#f5f5f2; color:#555; font-size:14px; cursor:pointer; }
-.btn-next { flex:2; padding:12px; border-radius:10px; border:none; background:#0078d4; color:#fff; font-size:14px; cursor:pointer; font-weight:500; }
-.btn-next:hover { background:#106ebe; }
-
-/* APP */
-#screen-app { display:none; }
-.app-header { background:#0078d4; color:#fff; padding:11px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.app-header-left { display:flex; align-items:center; gap:10px; }
-.btn-home-app { background:transparent; border:none; color:rgba(255,255,255,0.6); font-size:18px; cursor:pointer; }
-.btn-home-app:hover { color:#fff; }
-.app-store-label { font-size:10px; color:rgba(255,255,255,0.6); }
-.app-title { font-size:14px; font-weight:500; }
-.header-stats { display:flex; gap:12px; }
-.hstat { font-size:11px; color:rgba(255,255,255,0.6); }
-.hstat span { color:#fff; font-weight:500; margin-left:3px; }
-.hstat span.red { color:#fca5a5; }
-.sync-ind { font-size:10px; padding:3px 8px; border-radius:20px; background:rgba(255,255,255,0.15); color:rgba(255,255,255,0.9); border:1px solid rgba(255,255,255,0.25); white-space:nowrap; }
-.sync-ind.syncing { background:rgba(252,211,77,0.2); color:#fcd34d; }
-.sync-ind.error { background:rgba(239,68,68,0.2); color:#fca5a5; }
-
-.tab-rows { background:#1a1a1a; border-bottom:1px solid #333; }
-.tab-row { display:flex; align-items:center; gap:2px; padding:5px 12px 0; overflow-x:auto; scrollbar-width:none; border-top:1px solid #252525; }
-.tab-row:first-child { border-top:none; }
-.tab-row::-webkit-scrollbar { display:none; }
-.row-label { font-size:9px; color:#555; text-transform:uppercase; letter-spacing:0.05em; white-space:nowrap; margin-right:6px; min-width:48px; }
-.tab { font-size:11px; padding:5px 11px 6px; border-radius:6px 6px 0 0; border:none; background:transparent; color:#777; cursor:pointer; white-space:nowrap; border-bottom:2px solid transparent; transition:all 0.12s; }
-.tab:hover { color:#ccc; background:#252525; }
-.tab.active-left  { color:#93c5fd; border-bottom-color:#3b82f6; background:#1e2a38; }
-.tab.active-right { color:#86efac; border-bottom-color:#22c55e; background:#1a2a1e; }
-.tab.active-vit   { color:#c4b5fd; border-bottom-color:#a78bfa; background:#23213a; }
-
-.content { padding:14px 18px; overflow-x:auto; }
-.section-header { display:flex; align-items:baseline; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
-.section-title { font-size:16px; font-weight:500; }
-.section-sub { font-size:12px; color:#888; }
-.section-count { font-size:12px; color:#aaa; margin-left:auto; }
-
-.wall-outer { background:#111; border-radius:10px; padding:9px; display:inline-block; }
-.wall-grid { display:inline-grid; gap:4px; }
-.box { width:68px; height:60px; border-radius:4px; background:#f5f5f0; border:2.5px solid #222; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; padding:3px; transition:all 0.1s; }
-.box:hover { background:#fffef5; border-color:#555; transform:translateY(-1px); }
-.box.occupied { background:#e8f2fc; border-color:#0078d4; }
-.box.stolen   { background:#fef2f2; border-color:#ef4444; }
-.box .bpos   { font-size:8px; color:#bbb; }
-.box .bname  { font-size:10px; font-weight:500; color:#004578; text-align:center; line-height:1.2; }
-.box .bbrand { font-size:9px; color:#0078d4; text-align:center; }
-.box .bvol   { font-size:8px; background:#fef2f2; color:#b91c1c; border-radius:3px; padding:1px 3px; margin-top:1px; }
-.box .bempty { font-size:18px; color:#ccc; }
-
-.vitrine-outer { background:linear-gradient(135deg,rgba(200,230,255,.2),rgba(180,220,255,.08)); border:1px solid rgba(150,200,255,.35); border-radius:12px; padding:12px; position:relative; overflow:hidden; display:inline-block; }
-.vitrine-outer::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent); }
-.vitrine-lbl { font-size:11px; color:rgba(0,120,212,.9); font-weight:500; margin-bottom:8px; text-transform:uppercase; letter-spacing:.04em; }
-.drawers { display:flex; flex-direction:column; gap:7px; }
-.drawer-row { display:flex; gap:5px; align-items:center; }
-.drawer-label { font-size:8px; color:rgba(0,100,180,.65); writing-mode:vertical-lr; transform:rotate(180deg); white-space:nowrap; min-width:12px; }
-.drawer-slots { display:flex; gap:3px; flex-wrap:wrap; }
-.vbox { width:72px; height:52px; border-radius:4px; background:rgba(200,225,255,.25); border:1px solid rgba(100,180,255,.4); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; padding:3px; transition:all 0.1s; }
-.vbox:hover { background:rgba(200,225,255,.5); border-color:rgba(0,120,212,.6); }
-.vbox.occupied { background:rgba(180,215,255,.5); border-color:rgba(0,120,212,.7); }
-.vbox.stolen   { background:rgba(255,200,200,.35); border-color:rgba(255,100,100,.6); }
-.vbox .bpos  { font-size:8px; color:rgba(0,100,180,.65); }
-.vbox .bname { font-size:10px; font-weight:500; color:#004578; text-align:center; line-height:1.2; }
-.vbox .bbrand{ font-size:9px; color:#0078d4; text-align:center; }
-.vbox .bvol  { font-size:8px; background:rgba(255,200,200,.5); color:#b91c1c; border-radius:3px; padding:1px 3px; }
-.vbox .bempty{ font-size:15px; color:rgba(100,180,255,.4); }
-.drawer-sep { height:5px; background:rgba(0,120,212,.1); border-radius:3px; margin:1px 0; }
-.drawer-sep-lbl { font-size:9px; color:rgba(0,100,180,.35); text-align:center; margin-bottom:3px; }
-
-/* MODALS */
-.modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:300; padding:16px; }
-.modal { background:#fff; border-radius:14px; border:1px solid #e5e5e5; padding:1.4rem; width:310px; max-width:100%; box-shadow:0 8px 32px rgba(0,0,0,.15); }
-.modal h3 { font-size:14px; font-weight:500; margin-bottom:3px; }
-.modal-sub { font-size:12px; color:#888; margin-bottom:1rem; }
-.entry-choice { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:.5rem; }
-.choice-btn { padding:13px 8px; border-radius:10px; border:1.5px solid #e5e5e5; background:#fafafa; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; transition:all .15s; }
-.choice-btn:hover { border-color:#0078d4; background:#e8f2fc; }
-.choice-btn.scan-c:hover { border-color:#22c55e; background:#f0fdf4; }
-.choice-icon { font-size:22px; }
-.choice-label { font-size:12px; font-weight:500; color:#333; }
-.choice-sub { font-size:10px; color:#aaa; text-align:center; }
-.modal label { font-size:12px; color:#666; display:block; margin-bottom:3px; margin-top:9px; }
-.modal input[type=text],.modal input[type=number] { width:100%; font-size:13px; padding:7px 10px; border:1px solid #ddd; border-radius:7px; background:#fafafa; }
-.modal input:focus { outline:none; border-color:#0078d4; background:#fff; }
-.modal-actions { display:flex; gap:5px; margin-top:1.1rem; flex-wrap:wrap; }
-.modal-actions button { flex:1; font-size:12px; padding:8px 5px; border-radius:8px; border:1px solid #ddd; background:#f5f5f5; color:#333; cursor:pointer; min-width:55px; }
-.btn-save   { background:#e8f2fc !important; border-color:#0078d4 !important; color:#004578 !important; }
-.btn-stolen { background:#fef2f2 !important; border-color:#fca5a5 !important; color:#b91c1c !important; }
-.upc-found  { background:#f0fdf4 !important; border-color:#86efac !important; }
-
-.scanner-area { border-radius:10px; overflow:hidden; position:relative; background:#000; margin-bottom:10px; }
-#scanner-viewport video { width:100%; display:block; }
-#scanner-viewport canvas { display:none; }
-.scan-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
-.scan-frame { width:72%; height:46%; border:2px solid rgba(134,239,172,.85); border-radius:8px; box-shadow:0 0 0 1000px rgba(0,0,0,.35); position:relative; }
-.scan-line { position:absolute; top:0; left:0; right:0; height:2px; background:#86efac; animation:scan 2s linear infinite; }
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#222;min-height:100vh;}
+#screen-loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;}
+.spinner{width:36px;height:36px;border:3px solid #e0e0e0;border-top-color:#0f9d58;border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-txt{font-size:13px;color:#888;text-align:center;max-width:280px;line-height:1.6;}
+#screen-home{display:none;flex-direction:column;min-height:100vh;}
+.home-hero{background:#0f9d58;color:#fff;padding:40px 28px 32px;text-align:center;}
+.home-hero h1{font-size:24px;font-weight:500;margin-bottom:4px;}
+.home-hero p{font-size:13px;color:rgba(255,255,255,0.75);}
+.home-body{padding:24px 20px;max-width:600px;margin:0 auto;width:100%;flex:1;}
+.home-section-title{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.store-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;}
+.store-card{background:#fff;border-radius:12px;border:1px solid #e0e0e0;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all 0.15s;}
+.store-card:hover{border-color:#0f9d58;}
+.store-card-left{display:flex;align-items:center;gap:12px;}
+.store-avatar{width:40px;height:40px;border-radius:10px;background:#e6f4ea;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.store-name{font-size:14px;font-weight:500;}
+.store-meta{font-size:11px;color:#aaa;margin-top:2px;}
+.store-arrow{font-size:18px;color:#ccc;}
+.btn-new-store{width:100%;padding:14px;border-radius:12px;border:1.5px dashed #ccc;background:transparent;color:#555;font-size:14px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-new-store:hover{border-color:#0f9d58;color:#0f9d58;background:#e6f4ea;}
+.sync-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:#e6f4ea;color:#0f9d58;border:1px solid #a8d5b5;}
+#screen-setup{display:none;min-height:100vh;}
+.setup-header{background:#111;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;}
+.setup-header h2{font-size:15px;font-weight:500;}
+.btn-back{background:transparent;border:none;color:#888;font-size:20px;cursor:pointer;line-height:1;padding:0;}
+.btn-back:hover{color:#fff;}
+.setup-progress{height:3px;background:#2a2a2a;}
+.setup-bar{height:100%;background:#0f9d58;transition:width 0.3s;}
+.setup-body{max-width:540px;margin:0 auto;padding:28px 20px;}
+.setup-step{display:none;}.setup-step.active{display:block;}
+.setup-step h3{font-size:19px;font-weight:500;margin-bottom:5px;}
+.setup-step>p{font-size:13px;color:#777;margin-bottom:22px;}
+.field-group{margin-bottom:16px;}
+.field-label{font-size:12px;font-weight:500;color:#555;margin-bottom:5px;display:block;}
+.field-input{width:100%;padding:10px 13px;border:1px solid #ddd;border-radius:9px;font-size:14px;background:#fafafa;}
+.field-input:focus{outline:none;border-color:#0f9d58;background:#fff;}
+.field-hint{font-size:11px;color:#aaa;margin-top:3px;}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.type-card{border-radius:12px;border:1.5px solid #e0e0e0;background:#fff;padding:18px 14px;text-align:center;cursor:pointer;transition:all 0.15s;}
+.type-card.selected{border-color:#0f9d58;background:#e6f4ea;}
+.type-icon{font-size:26px;margin-bottom:8px;}
+.type-name{font-size:13px;font-weight:500;}
+.type-desc{font-size:11px;color:#aaa;margin-top:2px;}
+.wall-tabs-setup{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.wall-tab-btn{padding:5px 14px;border-radius:7px;border:1px solid #ddd;background:#f5f5f2;font-size:12px;cursor:pointer;color:#666;}
+.wall-tab-btn.active{background:#e6f4ea;border-color:#0f9d58;color:#0f9d58;}
+.sections-list{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;max-height:300px;overflow-y:auto;}
+.section-item{background:#fff;border:1px solid #e8e8e8;border-radius:8px;padding:9px 11px;display:flex;align-items:center;gap:7px;}
+.section-item input[type=text]{border:none;background:transparent;font-size:13px;flex:1;color:#222;outline:none;min-width:0;}
+.section-num-input{width:42px;text-align:center;border:1px solid #eee;border-radius:5px;padding:3px;font-size:12px;color:#555;}
+.btn-del{background:none;border:none;color:#fca5a5;cursor:pointer;font-size:16px;padding:0 2px;}
+.btn-add-section{background:transparent;border:1.5px dashed #ddd;border-radius:8px;padding:8px;width:100%;font-size:12px;color:#999;cursor:pointer;}
+.btn-add-section:hover{border-color:#0f9d58;color:#0f9d58;}
+.vitrine-config{background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:14px;margin-bottom:10px;}
+.vitrine-config h4{font-size:13px;font-weight:500;margin-bottom:10px;color:#333;}
+.setup-nav{display:flex;gap:10px;margin-top:24px;}
+.btn-prev{flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#f5f5f2;color:#555;font-size:14px;cursor:pointer;}
+.btn-next{flex:2;padding:12px;border-radius:10px;border:none;background:#0f9d58;color:#fff;font-size:14px;cursor:pointer;font-weight:500;}
+.btn-next:hover{background:#0b8043;}
+#screen-app{display:none;}
+.app-header{background:#0f9d58;color:#fff;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.app-header-left{display:flex;align-items:center;gap:10px;}
+.btn-home-app{background:transparent;border:none;color:rgba(255,255,255,0.6);font-size:18px;cursor:pointer;}
+.app-store-label{font-size:10px;color:rgba(255,255,255,0.6);}
+.app-title{font-size:14px;font-weight:500;}
+.header-stats{display:flex;gap:12px;}
+.hstat{font-size:11px;color:rgba(255,255,255,0.6);}
+.hstat span{color:#fff;font-weight:500;margin-left:3px;}
+.hstat span.red{color:#fca5a5;}
+.sync-ind{font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.25);}
+.tab-rows{background:#1a1a1a;border-bottom:1px solid #333;}
+.tab-row{display:flex;align-items:center;gap:2px;padding:5px 12px 0;overflow-x:auto;scrollbar-width:none;border-top:1px solid #252525;}
+.tab-row:first-child{border-top:none;}
+.tab-row::-webkit-scrollbar{display:none;}
+.row-label{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:0.05em;white-space:nowrap;margin-right:6px;min-width:48px;}
+.tab{font-size:11px;padding:5px 11px 6px;border-radius:6px 6px 0 0;border:none;background:transparent;color:#777;cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all 0.12s;}
+.tab:hover{color:#ccc;background:#252525;}
+.tab.active-left{color:#93c5fd;border-bottom-color:#3b82f6;background:#1e2a38;}
+.tab.active-right{color:#86efac;border-bottom-color:#22c55e;background:#1a2a1e;}
+.tab.active-vit{color:#c4b5fd;border-bottom-color:#a78bfa;background:#23213a;}
+.content{padding:14px 18px;overflow-x:auto;}
+.section-header{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.section-title{font-size:16px;font-weight:500;}
+.section-sub{font-size:12px;color:#888;}
+.section-count{font-size:12px;color:#aaa;margin-left:auto;}
+.wall-outer{background:#111;border-radius:10px;padding:9px;display:inline-block;}
+.wall-grid{display:inline-grid;gap:4px;}
+.box{width:68px;height:60px;border-radius:4px;background:#f5f5f0;border:2.5px solid #222;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:3px;transition:all 0.1s;}
+.box:hover{background:#fffef5;border-color:#555;transform:translateY(-1px);}
+.box.occupied{background:#e6f4ea;border-color:#0f9d58;}
+.box.stolen{background:#fef2f2;border-color:#ef4444;}
+.box .bpos{font-size:8px;color:#bbb;}
+.box .bname{font-size:10px;font-weight:500;color:#0b5e2e;text-align:center;line-height:1.2;}
+.box .btype{font-size:9px;color:#0f9d58;text-align:center;}
+.box .bvol{font-size:8px;background:#fef2f2;color:#b91c1c;border-radius:3px;padding:1px 3px;margin-top:1px;}
+.box .bempty{font-size:18px;color:#ccc;}
+.vitrine-outer{background:linear-gradient(135deg,rgba(15,157,88,.15),rgba(15,157,88,.05));border:1px solid rgba(15,157,88,.3);border-radius:12px;padding:12px;position:relative;overflow:hidden;display:inline-block;}
+.vitrine-lbl{font-size:11px;color:rgba(15,157,88,.9);font-weight:500;margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em;}
+.drawers{display:flex;flex-direction:column;gap:7px;}
+.drawer-row{display:flex;gap:5px;align-items:center;}
+.drawer-label{font-size:8px;color:rgba(15,120,60,.65);writing-mode:vertical-lr;transform:rotate(180deg);white-space:nowrap;min-width:12px;}
+.drawer-slots{display:flex;gap:3px;flex-wrap:wrap;}
+.vbox{width:72px;height:52px;border-radius:4px;background:rgba(15,157,88,.12);border:1px solid rgba(15,157,88,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:3px;transition:all 0.1s;}
+.vbox:hover{background:rgba(15,157,88,.25);}
+.vbox.occupied{background:rgba(15,157,88,.25);border-color:rgba(15,157,88,.7);}
+.vbox.stolen{background:rgba(255,200,200,.35);border-color:rgba(255,100,100,.6);}
+.vbox .bpos{font-size:8px;color:rgba(15,120,60,.65);}
+.vbox .bname{font-size:10px;font-weight:500;color:#0b5e2e;text-align:center;line-height:1.2;}
+.vbox .btype{font-size:9px;color:#0f9d58;text-align:center;}
+.vbox .bvol{font-size:8px;background:rgba(255,200,200,.5);color:#b91c1c;border-radius:3px;padding:1px 3px;}
+.vbox .bempty{font-size:15px;color:rgba(15,157,88,.35);}
+.drawer-sep{height:5px;background:rgba(15,157,88,.1);border-radius:3px;margin:1px 0;}
+.drawer-sep-lbl{font-size:9px;color:rgba(15,120,60,.35);text-align:center;margin-bottom:3px;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px;}
+.modal{background:#fff;border-radius:14px;border:1px solid #e5e5e5;padding:1.4rem;width:310px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.15);}
+.modal h3{font-size:14px;font-weight:500;margin-bottom:3px;}
+.modal-sub{font-size:12px;color:#888;margin-bottom:1rem;}
+.entry-choice{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:.5rem;}
+.choice-btn{padding:13px 8px;border-radius:10px;border:1.5px solid #e5e5e5;background:#fafafa;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .15s;}
+.choice-btn:hover{border-color:#0f9d58;background:#e6f4ea;}
+.choice-btn.scan-c:hover{border-color:#22c55e;background:#f0fdf4;}
+.choice-icon{font-size:22px;}
+.choice-label{font-size:12px;font-weight:500;color:#333;}
+.choice-sub{font-size:10px;color:#aaa;text-align:center;}
+.modal label{font-size:12px;color:#666;display:block;margin-bottom:3px;margin-top:9px;}
+.modal input[type=text],.modal input[type=number]{width:100%;font-size:13px;padding:7px 10px;border:1px solid #ddd;border-radius:7px;background:#fafafa;}
+.modal input:focus{outline:none;border-color:#0f9d58;background:#fff;}
+.modal-actions{display:flex;gap:5px;margin-top:1.1rem;flex-wrap:wrap;}
+.modal-actions button{flex:1;font-size:12px;padding:8px 5px;border-radius:8px;border:1px solid #ddd;background:#f5f5f5;color:#333;cursor:pointer;min-width:55px;}
+.btn-save{background:#e6f4ea !important;border-color:#0f9d58 !important;color:#0b5e2e !important;}
+.btn-stolen{background:#fef2f2 !important;border-color:#fca5a5 !important;color:#b91c1c !important;}
+.upc-found{background:#f0fdf4 !important;border-color:#86efac !important;}
+.scanner-area{border-radius:10px;overflow:hidden;position:relative;background:#000;margin-bottom:10px;}
+#scanner-viewport video{width:100%;display:block;}
+#scanner-viewport canvas{display:none;}
+.scan-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+.scan-frame{width:72%;height:46%;border:2px solid rgba(134,239,172,.85);border-radius:8px;box-shadow:0 0 0 1000px rgba(0,0,0,.35);position:relative;}
+.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:#86efac;animation:scan 2s linear infinite;}
 @keyframes scan{0%{top:0}100%{top:100%}}
-.scan-hint { font-size:12px; color:#777; text-align:center; margin-bottom:9px; }
-.scan-status { font-size:12px; text-align:center; padding:7px; border-radius:8px; margin-bottom:8px; }
-.scan-status.detecting { color:#92400e; background:#fffbeb; }
-.scan-status.found     { color:#065f46; background:#ecfdf5; }
-.scan-status.notfound  { color:#7c3aed; background:#f5f3ff; }
-.btn-cancel-scan { width:100%; padding:8px; border-radius:8px; border:1px solid #ddd; background:#f5f5f5; cursor:pointer; font-size:13px; color:#666; }
+.scan-hint{font-size:12px;color:#777;text-align:center;margin-bottom:9px;}
+.scan-status{font-size:12px;text-align:center;padding:7px;border-radius:8px;margin-bottom:8px;}
+.scan-status.detecting{color:#92400e;background:#fffbeb;}
+.scan-status.found{color:#065f46;background:#ecfdf5;}
+.scan-status.notfound{color:#7c3aed;background:#f5f3ff;}
+.btn-cancel-scan{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f5f5f5;cursor:pointer;font-size:13px;color:#666;}
 </style>
 </head>
 <body>
-
-<div id="screen-loading">
-  <div class="spinner"></div>
-  <div class="loading-txt" id="loading-txt">Initialisation...</div>
-</div>
-
-<div id="screen-login">
-  <div class="login-card">
-    <div class="login-logo">👓</div>
-    <div class="login-title">Présentoir Pro</div>
-    <div class="login-sub">Connecte-toi avec ton compte Microsoft Luxottica pour accéder à l'app.</div>
-    <button class="btn-login" onclick="signIn()">
-      <svg viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
-        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
-        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
-        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
-      </svg>
-      Se connecter avec Microsoft
-    </button>
-    <div class="login-note">Tes données sont stockées dans ton OneDrive Luxottica.<br>Aucune donnée n'est partagée avec des serveurs externes.</div>
-  </div>
-</div>
-
+<div id="screen-loading"><div class="spinner"></div><div class="loading-txt" id="loading-txt">Chargement...</div></div>
 <div id="screen-home">
-  <div class="home-hero">
-    <h1>Présentoir Pro</h1>
-    <p>Ray-Ban · Synchronisé avec OneDrive</p>
-    <div class="home-user" id="home-user"></div>
-  </div>
+  <div class="home-hero"><h1>Présentoir Pro</h1><p>Ray-Ban · Synchronisé avec Google Sheets</p></div>
   <div class="home-body">
-    <div class="home-section-title">
-      Mes magasins
-      <span class="sync-badge ok" id="sync-badge">● OneDrive</span>
-    </div>
+    <div class="home-section-title">Mes magasins <span class="sync-badge" id="sync-badge">● Google Sheets</span></div>
     <div class="store-list" id="store-list"></div>
-    <button class="btn-new-store" onclick="startSetup()">
-      <span style="font-size:18px">+</span> Configurer un nouveau magasin
-    </button>
-  </div>
-  <div class="home-footer">
-    <span style="font-size:11px;color:#bbb">v1.0 · GitHub Pages</span>
-    <button class="btn-logout" onclick="signOut()">Se déconnecter</button>
+    <button class="btn-new-store" onclick="startSetup()"><span style="font-size:18px">+</span> Configurer un nouveau magasin</button>
   </div>
 </div>
-
 <div id="screen-setup">
-  <div class="setup-header">
-    <button class="btn-back" onclick="goHome()">←</button>
-    <h2>Nouveau magasin</h2>
-  </div>
+  <div class="setup-header"><button class="btn-back" onclick="goHome()">←</button><h2>Nouveau magasin</h2></div>
   <div class="setup-progress"><div class="setup-bar" id="setup-bar" style="width:25%"></div></div>
   <div class="setup-body">
     <div class="setup-step active" id="step-1">
-      <h3>Votre magasin</h3>
-      <p>Informations de base et type de configuration.</p>
-      <div class="field-group">
-        <label class="field-label">Nom du magasin</label>
-        <input class="field-input" id="store-name-input" placeholder="Ex: Lunetterie St-Denis">
-      </div>
-      <div class="field-group">
-        <label class="field-label">Type de magasin</label>
+      <h3>Votre magasin</h3><p>Informations de base et type de configuration.</p>
+      <div class="field-group"><label class="field-label">Nom du magasin</label><input class="field-input" id="store-name-input" placeholder="Ex: Lunetterie St-Denis"></div>
+      <div class="field-group"><label class="field-label">Type de magasin</label>
         <div class="type-grid">
-          <div class="type-card selected" data-type="lunetterie" onclick="selectType(this)">
-            <div class="type-icon">👓</div>
-            <div class="type-name">Lunetterie</div>
-            <div class="type-desc">Sections pré-configurées</div>
-          </div>
-          <div class="type-card" data-type="custom" onclick="selectType(this)">
-            <div class="type-icon">⚙️</div>
-            <div class="type-name">Personnalisé</div>
-            <div class="type-desc">Depuis zéro</div>
-          </div>
+          <div class="type-card selected" data-type="lunetterie" onclick="selectType(this)"><div class="type-icon">👓</div><div class="type-name">Lunetterie</div><div class="type-desc">Sections pré-configurées</div></div>
+          <div class="type-card" data-type="custom" onclick="selectType(this)"><div class="type-icon">⚙️</div><div class="type-name">Personnalisé</div><div class="type-desc">Depuis zéro</div></div>
         </div>
       </div>
-      <div class="setup-nav">
-        <button class="btn-next" onclick="goStep(2)">Continuer →</button>
-      </div>
+      <div class="setup-nav"><button class="btn-next" onclick="goStep(2)">Continuer →</button></div>
     </div>
-
     <div class="setup-step" id="step-2">
-      <h3>Structure</h3>
-      <p>Combien de murs et de vitrines avez-vous ?</p>
+      <h3>Structure</h3><p>Combien de murs et de vitrines avez-vous ?</p>
       <div class="field-row">
-        <div class="field-group">
-          <label class="field-label">Murs de présentation</label>
-          <input class="field-input" id="nb-walls" type="number" min="0" max="6" value="2">
-        </div>
-        <div class="field-group">
-          <label class="field-label">Vitrines centrales</label>
-          <input class="field-input" id="nb-vitrines" type="number" min="0" max="6" value="2">
-        </div>
+        <div class="field-group"><label class="field-label">Murs</label><input class="field-input" id="nb-walls" type="number" min="0" max="6" value="2"></div>
+        <div class="field-group"><label class="field-label">Vitrines</label><input class="field-input" id="nb-vitrines" type="number" min="0" max="6" value="2"></div>
       </div>
-      <div class="field-group">
-        <label class="field-label">Rangées par défaut</label>
-        <input class="field-input" id="default-rows" type="number" min="1" max="12" value="7">
-        <div class="field-hint">Nombre de cases en hauteur (modifiable par section)</div>
-      </div>
-      <div class="setup-nav">
-        <button class="btn-prev" onclick="goStep(1)">← Retour</button>
-        <button class="btn-next" onclick="goStep(3)">Continuer →</button>
-      </div>
+      <div class="field-group"><label class="field-label">Rangées par défaut</label><input class="field-input" id="default-rows" type="number" min="1" max="12" value="7"></div>
+      <div class="setup-nav"><button class="btn-prev" onclick="goStep(1)">← Retour</button><button class="btn-next" onclick="goStep(3)">Continuer →</button></div>
     </div>
-
     <div class="setup-step" id="step-3">
-      <h3>Sections des murs</h3>
-      <p>Nommez et dimensionnez chaque section.</p>
-      <div class="wall-tabs-setup" id="wall-tabs-setup"></div>
-      <div id="sections-editor"></div>
-      <div class="setup-nav">
-        <button class="btn-prev" onclick="goStep(2)">← Retour</button>
-        <button class="btn-next" onclick="goStep(4)">Continuer →</button>
-      </div>
+      <h3>Sections des murs</h3><p>Nommez et dimensionnez chaque section.</p>
+      <div class="wall-tabs-setup" id="wall-tabs-setup"></div><div id="sections-editor"></div>
+      <div class="setup-nav"><button class="btn-prev" onclick="goStep(2)">← Retour</button><button class="btn-next" onclick="goStep(4)">Continuer →</button></div>
     </div>
-
     <div class="setup-step" id="step-4">
-      <h3>Vitrines</h3>
-      <p>Configurez les tiroirs de chaque vitrine.</p>
+      <h3>Vitrines</h3><p>Configurez les tiroirs de chaque vitrine.</p>
       <div id="vitrines-editor"></div>
-      <div class="setup-nav">
-        <button class="btn-prev" onclick="goStep(3)">← Retour</button>
-        <button class="btn-next" onclick="finishSetup()">Créer le magasin ✓</button>
-      </div>
+      <div class="setup-nav"><button class="btn-prev" onclick="goStep(3)">← Retour</button><button class="btn-next" onclick="finishSetup()">Créer le magasin ✓</button></div>
     </div>
   </div>
 </div>
-
 <div id="screen-app">
   <div class="app-header">
     <div class="app-header-left">
       <button class="btn-home-app" onclick="goHome()">⌂</button>
-      <div>
-        <div class="app-store-label" id="app-store-label"></div>
-        <div class="app-title">Présentoir</div>
-      </div>
+      <div><div class="app-store-label" id="app-store-label"></div><div class="app-title">Présentoir</div></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span class="sync-ind" id="sync-ind">● OneDrive</span>
+      <span class="sync-ind" id="sync-ind">● Sheets</span>
       <div class="header-stats">
         <div class="hstat">Total<span id="h-total">0</span></div>
         <div class="hstat">Occupés<span id="h-occ">0</span></div>
@@ -346,303 +220,88 @@ body { font-family: system-ui, -apple-system, sans-serif; background: #f0f0ec; c
   <div class="tab-rows" id="tab-rows"></div>
   <div class="content" id="content"></div>
 </div>
-
 <div id="modal-root"></div>
-
 <script>
-// ══════════════════════════════════════════════════════
-// ⚠️  REMPLACE CETTE VALEUR PAR TON CLIENT ID AZURE
-//     (voir le guide d'installation, étape 1)
-// ══════════════════════════════════════════════════════
-const AZURE_CLIENT_ID = 'REMPLACE_PAR_TON_CLIENT_ID';
-const GRAPH_SCOPES    = ['User.Read','Files.ReadWrite'];
-const ONEDRIVE_FOLDER = 'PresentoirPro'; // Dossier créé automatiquement dans ton OneDrive
+const SHEET_ID='1N7yl4yyNL_Rp7R5xrJ2S7V0QDvnhsP1N7mgqm_jn1Sk';
+const API_KEY='AIzaSyAxdV_ZBXUQrCgdG7MCDF6CGWZLV7LQch0';
 
-// ══════════════════════════════════════════════════════
-// MSAL — Authentification Microsoft
-// ══════════════════════════════════════════════════════
-const msalConfig = {
-  auth: {
-    clientId: AZURE_CLIENT_ID,
-    authority: 'https://login.microsoftonline.com/common',
-    redirectUri: window.location.href.split('?')[0].split('#')[0]
-  },
-  cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: true }
-};
-
-let msalInstance, currentAccount, accessToken;
-
-async function initMsal() {
-  if (AZURE_CLIENT_ID === 'REMPLACE_PAR_TON_CLIENT_ID') {
-    document.getElementById('loading-txt').innerHTML =
-      '⚠️ Client ID Azure manquant.<br>Suis le guide d\'installation.';
-    return;
-  }
-  msalInstance = new msal.PublicClientApplication(msalConfig);
-  await msalInstance.initialize();
-
-  // Gérer le retour après login
-  try {
-    const response = await msalInstance.handleRedirectPromise();
-    if (response) { currentAccount = response.account; }
-  } catch(e) { console.error(e); }
-
-  const accounts = msalInstance.getAllAccounts();
-  if (accounts.length > 0) {
-    currentAccount = accounts[0];
-    await getToken();
-    await initApp();
-  } else {
-    show('screen-login');
-  }
-}
-
-async function signIn() {
-  try {
-    await msalInstance.loginRedirect({ scopes: GRAPH_SCOPES });
-  } catch(e) { console.error(e); }
-}
-
-async function signOut() {
-  await msalInstance.logoutRedirect({ account: currentAccount });
-}
-
-async function getToken() {
-  try {
-    const result = await msalInstance.acquireTokenSilent({
-      scopes: GRAPH_SCOPES, account: currentAccount
-    });
-    accessToken = result.accessToken;
-    return accessToken;
-  } catch(e) {
-    await msalInstance.acquireTokenRedirect({ scopes: GRAPH_SCOPES });
-  }
-}
-
-// ══════════════════════════════════════════════════════
-// MICROSOFT GRAPH — OneDrive (fichiers Excel)
-// ══════════════════════════════════════════════════════
-const GRAPH = 'https://graph.microsoft.com/v1.0';
-
-async function graphRequest(method, path, body) {
-  const token = await getToken();
-  const opts = {
-    method,
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-  };
-  if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(`${GRAPH}${path}`, opts);
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Graph ${res.status}: ${err}`);
-  }
-  if (res.status === 204) return {};
-  return res.json();
-}
-
-// Assurer que le dossier OneDrive existe
-async function ensureFolder() {
-  try {
-    await graphRequest('GET', `/me/drive/root:/${ONEDRIVE_FOLDER}`);
-  } catch(e) {
-    await graphRequest('POST', '/me/drive/root/children', {
-      name: ONEDRIVE_FOLDER,
-      folder: {},
-      '@microsoft.graph.conflictBehavior': 'rename'
-    });
-  }
-}
-
-// Lire un fichier JSON depuis OneDrive
-async function readJsonFile(filename) {
-  try {
-    const res = await fetch(
-      `${GRAPH}/me/drive/root:/${ONEDRIVE_FOLDER}/${filename}:/content`,
-      { headers: { 'Authorization': `Bearer ${await getToken()}` } }
-    );
-    if (!res.ok) return null;
-    return await res.json();
-  } catch(e) { return null; }
-}
-
-// Écrire un fichier JSON dans OneDrive
-async function writeJsonFile(filename, data) {
-  const token = await getToken();
-  const content = JSON.stringify(data, null, 2);
-  await fetch(
-    `${GRAPH}/me/drive/root:/${ONEDRIVE_FOLDER}/${filename}:/content`,
-    {
-      method: 'PUT',
-      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: content
+async function lookupUPC(upc){
+  try{
+    const url=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Inventaire!A:E?key=${API_KEY}`;
+    const res=await fetch(url);const data=await res.json();
+    if(!data.values)return null;
+    const upcStr=String(upc).trim();
+    for(let i=2;i<data.values.length;i++){
+      const row=data.values[i];
+      if(row&&String(row[0]).trim()===upcStr)
+        return{upc:row[0],type:row[1]||'',name:row[2]||'',color:row[3]||'',size:row[4]||''};
     }
-  );
+  }catch(e){console.error(e);}
+  return null;
 }
 
-// ══════════════════════════════════════════════════════
-// DONNÉES
-// ══════════════════════════════════════════════════════
-async function loadConfig() {
-  return await readJsonFile('config.json');
-}
+let stores=JSON.parse(localStorage.getItem('pp_stores')||'[]');
+let currentStore=null,activeTab=null,scannerRunning=false,setupWallIdx=0;
+let setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};
 
-async function saveConfig() {
-  setSyncState('syncing');
-  try {
-    await writeJsonFile('config.json', { stores });
-    setSyncState('ok');
-  } catch(e) { setSyncState('error'); throw e; }
-}
-
-async function loadPresentoir() {
-  return await readJsonFile('presentoir.json') || [];
-}
-
-async function savePresentoir() {
-  const slots = [];
-  stores.forEach(store => {
-    store.sections.forEach(sec => {
-      sec.slots.forEach((sl, idx) => {
-        if (sl.frame) slots.push({ sectionId: sec.id, idx, frame: sl.frame, stolen: sl.stolen });
-      });
-    });
-  });
-  await writeJsonFile('presentoir.json', slots);
-}
-
-async function lookupUPC(upc) {
-  try {
-    const inv = await readJsonFile('inventaire.json');
-    if (!inv) return null;
-    return inv.find(i => i.upc === upc.trim()) || null;
-  } catch(e) { return null; }
-}
-
-// ══════════════════════════════════════════════════════
-// ÉTAT
-// ══════════════════════════════════════════════════════
-let stores = [];
-let currentStore = null;
-let activeTab = null;
-let scannerRunning = false;
-let setupWallIdx = 0;
-let setupConfig = { type:'lunetterie', name:'', walls:[], vitrines:[] };
-
-const LUNETTERIE_TEMPLATE = {
-  walls: [
-    { name:'Mur gauche', sections:[
+const LT={
+  walls:[
+    {name:'Mur gauche',sections:[
       {label:'Enfants',cols:3,rows:7},{label:'Classique urbain 1',cols:4,rows:7},
       {label:'Classique urbain 2',cols:6,rows:7},{label:'Classique urbain 3',cols:3,rows:7},
       {label:'Lunettes connectées',cols:3,rows:7},{label:'Reverses',cols:3,rows:7},
-      {label:'Coup de cœur',cols:1,rows:7},{label:'Nouveautés',cols:4,rows:7}
-    ]},
-    { name:'Mur droit', sections:[
+      {label:'Coup de cœur',cols:1,rows:7},{label:'Nouveautés',cols:4,rows:7}]},
+    {name:'Mur droit',sections:[
       {label:'Les icônes',cols:4,rows:7},{label:'Tendances actuelles',cols:3,rows:7},
       {label:'THE ICON',cols:3,rows:3},{label:'Tendances 2',cols:3,rows:7},
-      {label:'Tendances 3',cols:4,rows:7},{label:'Tendances 4',cols:4,rows:7},{label:'Tendances 5',cols:4,rows:7}
-    ]}
+      {label:'Tendances 3',cols:4,rows:7},{label:'Tendances 4',cols:4,rows:7},{label:'Tendances 5',cols:4,rows:7}]}
   ],
-  vitrines:[
-    {name:'Vitrine 1',drawers:6,drawerCols:3,drawerRows:4},
-    {name:'Vitrine 2',drawers:6,drawerCols:3,drawerRows:4}
-  ]
+  vitrines:[{name:'Vitrine 1',drawers:6,drawerCols:3,drawerRows:4},{name:'Vitrine 2',drawers:6,drawerCols:3,drawerRows:4}]
 };
 
-// ══════════════════════════════════════════════════════
-// INIT
-// ══════════════════════════════════════════════════════
-window.addEventListener('load', async () => {
-  document.getElementById('loading-txt').textContent = 'Initialisation...';
-  await initMsal();
-});
-
-async function initApp() {
-  show('screen-loading');
-  document.getElementById('loading-txt').textContent = 'Connexion à OneDrive...';
-  try {
-    await ensureFolder();
-    document.getElementById('loading-txt').textContent = 'Chargement des données...';
-    const config = await loadConfig();
-    if (config && config.stores) {
-      stores = config.stores;
-      const slots = await loadPresentoir();
-      slots.forEach(sl => {
-        stores.forEach(store => {
-          const sec = store.sections.find(s => s.id === sl.sectionId);
-          if (sec && sec.slots[sl.idx] !== undefined)
-            sec.slots[sl.idx] = { frame: sl.frame, stolen: sl.stolen || false };
-        });
-      });
-    }
-    if (currentAccount) {
-      document.getElementById('home-user').textContent = currentAccount.username;
-    }
-    setSyncState('ok');
-  } catch(e) {
-    console.error(e);
-    setSyncState('error');
-  }
-  renderHome();
-  show('screen-home');
+function saveLocal(){
+  const slots=[];
+  stores.forEach(store=>store.sections.forEach(sec=>sec.slots.forEach((sl,idx)=>{
+    if(sl.frame)slots.push({sectionId:sec.id,idx,frame:sl.frame,stolen:sl.stolen||false});
+  })));
+  localStorage.setItem('pp_stores',JSON.stringify(stores));
+  localStorage.setItem('pp_slots',JSON.stringify(slots));
 }
 
-// ══════════════════════════════════════════════════════
-// NAVIGATION
-// ══════════════════════════════════════════════════════
-function show(id) {
-  ['screen-loading','screen-login','screen-home','screen-setup','screen-app'].forEach(s => {
-    document.getElementById(s).style.display = 'none';
-  });
-  document.getElementById(id).style.display = id === 'screen-home' ? 'flex' : 'block';
+function loadLocal(){
+  const slots=JSON.parse(localStorage.getItem('pp_slots')||'[]');
+  slots.forEach(sl=>stores.forEach(store=>{
+    const sec=store.sections.find(s=>s.id===sl.sectionId);
+    if(sec&&sec.slots[sl.idx]!==undefined)sec.slots[sl.idx]={frame:sl.frame,stolen:sl.stolen||false};
+  }));
 }
 
-function goHome() { stopScanner(); renderHome(); show('screen-home'); }
+window.addEventListener('load',()=>{loadLocal();renderHome();show('screen-home');});
 
-function setSyncState(state) {
-  ['sync-badge','sync-ind'].forEach(id => {
-    const el = document.getElementById(id); if (!el) return;
-    el.className = el.className.replace(/\s*(syncing|error|ok)/g,'');
-    if (state==='syncing') { el.classList.add('syncing'); el.textContent='↻ Sync...'; }
-    else if (state==='error') { el.classList.add('error'); el.textContent='⚠ Hors ligne'; }
-    else { el.classList.add('ok'); el.textContent='● OneDrive'; }
-  });
+function show(id){
+  ['screen-loading','screen-home','screen-setup','screen-app'].forEach(s=>document.getElementById(s).style.display='none');
+  document.getElementById(id).style.display=id==='screen-home'?'flex':'block';
+}
+function goHome(){stopScanner();renderHome();show('screen-home');}
+
+function renderHome(){
+  const list=document.getElementById('store-list');
+  if(!stores.length){list.innerHTML='<div style="font-size:13px;color:#aaa;text-align:center;padding:20px 0">Aucun magasin configuré</div>';return;}
+  list.innerHTML='';
+  stores.forEach(store=>{
+    const total=store.sections.reduce((a,s)=>a+s.slots.length,0);
+    const occ=store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.frame).length,0);
+    const stolen=store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.stolen).length,0);
+    const card=document.createElement('div');card.className='store-card';
+    card.innerHTML=`<div class="store-card-left"><div class="store-avatar">👓</div><div>
+      <div class="store-name">${store.name}</div>
+      <div class="store-meta">${occ}/${total} occupés${stolen?` · <span style="color:#ef4444">${stolen} vol(s)</span>`:''}</div>
+      </div></div><div class="store-arrow">›</div>`;
+    card.onclick=()=>loadStore(store);list.appendChild(card);});
 }
 
-// ══════════════════════════════════════════════════════
-// ACCUEIL
-// ══════════════════════════════════════════════════════
-function renderHome() {
-  const list = document.getElementById('store-list');
-  if (!stores.length) {
-    list.innerHTML='<div style="font-size:13px;color:#aaa;text-align:center;padding:20px 0">Aucun magasin configuré</div>';
-    return;
-  }
-  list.innerHTML = '';
-  stores.forEach(store => {
-    const total  = store.sections.reduce((a,s)=>a+s.slots.length,0);
-    const occ    = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.frame).length,0);
-    const stolen = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.stolen).length,0);
-    const card = document.createElement('div'); card.className='store-card';
-    card.innerHTML=`
-      <div class="store-card-left">
-        <div class="store-avatar">👓</div>
-        <div>
-          <div class="store-name">${store.name}</div>
-          <div class="store-meta">${occ}/${total} occupés${stolen?` · <span style="color:#ef4444">${stolen} vol(s)</span>`:''}</div>
-        </div>
-      </div>
-      <div class="store-arrow">›</div>`;
-    card.onclick = () => loadStore(store);
-    list.appendChild(card);
-  });
-}
-
-// ══════════════════════════════════════════════════════
-// SETUP
-// ══════════════════════════════════════════════════════
-function startSetup() {
-  setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};
-  setupWallIdx=0;
+function startSetup(){
+  setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};setupWallIdx=0;
   document.querySelectorAll('.setup-step').forEach(s=>s.classList.remove('active'));
   document.getElementById('step-1').classList.add('active');
   document.getElementById('store-name-input').value='';
@@ -651,132 +310,85 @@ function startSetup() {
   document.getElementById('setup-bar').style.width='25%';
   show('screen-setup');
 }
-
-function selectType(el) {
-  document.querySelectorAll('.type-card').forEach(c=>c.classList.remove('selected'));
-  el.classList.add('selected'); setupConfig.type=el.dataset.type;
-}
-
-function goStep(n) {
-  if(n===2&&!document.getElementById('store-name-input').value.trim()){
-    document.getElementById('store-name-input').style.borderColor='#ef4444';
-    document.getElementById('store-name-input').focus();return;
-  }
+function selectType(el){document.querySelectorAll('.type-card').forEach(c=>c.classList.remove('selected'));el.classList.add('selected');setupConfig.type=el.dataset.type;}
+function goStep(n){
+  if(n===2&&!document.getElementById('store-name-input').value.trim()){document.getElementById('store-name-input').style.borderColor='#ef4444';document.getElementById('store-name-input').focus();return;}
   document.getElementById('store-name-input').style.borderColor='';
-  if(n===3)buildSectionsEditor();
-  if(n===4)buildVitrinesEditor();
+  if(n===3)buildSectionsEditor();if(n===4)buildVitrinesEditor();
   document.querySelectorAll('.setup-step').forEach(s=>s.classList.remove('active'));
   document.getElementById('step-'+n).classList.add('active');
   document.getElementById('setup-bar').style.width=(n*25)+'%';
 }
-
 function buildSectionsEditor(){
   const nb=parseInt(document.getElementById('nb-walls').value)||2;
   const defRows=parseInt(document.getElementById('default-rows').value)||7;
   const isL=setupConfig.type==='lunetterie';
-  if(setupConfig.walls.length!==nb){
-    setupConfig.walls=[];
-    for(let i=0;i<nb;i++){
-      const tmpl=LUNETTERIE_TEMPLATE.walls[i];
-      setupConfig.walls.push({name:tmpl?tmpl.name:`Mur ${i+1}`,
-        sections:isL&&tmpl?tmpl.sections.map(s=>({...s})):[{label:'Section 1',cols:4,rows:defRows}]});
-    }
-  }
+  if(setupConfig.walls.length!==nb){setupConfig.walls=[];
+    for(let i=0;i<nb;i++){const tmpl=LT.walls[i];
+      setupConfig.walls.push({name:tmpl?tmpl.name:`Mur ${i+1}`,sections:isL&&tmpl?tmpl.sections.map(s=>({...s})):[{label:'Section 1',cols:4,rows:defRows}]});}}
   const tabsEl=document.getElementById('wall-tabs-setup');tabsEl.innerHTML='';
   setupConfig.walls.forEach((w,i)=>{
-    const btn=document.createElement('button');
-    btn.className='wall-tab-btn'+(i===setupWallIdx?' active':'');
-    btn.textContent=w.name;
-    btn.onclick=()=>{setupWallIdx=i;renderSectionsFor(i);document.querySelectorAll('.wall-tab-btn').forEach((b,j)=>b.classList.toggle('active',j===i));};
-    tabsEl.appendChild(btn);
-  });
+    const btn=document.createElement('button');btn.className='wall-tab-btn'+(i===setupWallIdx?' active':'');
+    btn.textContent=w.name;btn.onclick=()=>{setupWallIdx=i;renderSectionsFor(i);document.querySelectorAll('.wall-tab-btn').forEach((b,j)=>b.classList.toggle('active',j===i));};
+    tabsEl.appendChild(btn);});
   renderSectionsFor(setupWallIdx);
 }
-
 function renderSectionsFor(wi){
-  const wall=setupConfig.walls[wi];
-  const editor=document.getElementById('sections-editor');
-  editor.innerHTML=`
-    <div class="field-group" style="margin-bottom:8px">
-      <label class="field-label">Nom du mur</label>
-      <input class="field-input" value="${wall.name}" oninput="setupConfig.walls[${wi}].name=this.value">
-    </div>
-    <div style="display:flex;gap:5px;font-size:10px;color:#bbb;padding:0 10px;margin-bottom:3px">
-      <span style="flex:1">Section</span><span style="width:42px;text-align:center">Col</span><span style="width:42px;text-align:center">Rgs</span><span style="width:20px"></span>
-    </div>
-    <div class="sections-list" id="sec-list-${wi}"></div>
-    <button class="btn-add-section" onclick="addSection(${wi})">+ Ajouter une section</button>`;
+  const wall=setupConfig.walls[wi];const editor=document.getElementById('sections-editor');
+  editor.innerHTML=`<div class="field-group" style="margin-bottom:8px"><label class="field-label">Nom du mur</label><input class="field-input" value="${wall.name}" oninput="setupConfig.walls[${wi}].name=this.value"></div>
+    <div style="display:flex;gap:5px;font-size:10px;color:#bbb;padding:0 10px;margin-bottom:3px"><span style="flex:1">Section</span><span style="width:42px;text-align:center">Col</span><span style="width:42px;text-align:center">Rgs</span><span style="width:20px"></span></div>
+    <div class="sections-list" id="sec-list-${wi}"></div><button class="btn-add-section" onclick="addSection(${wi})">+ Ajouter une section</button>`;
   const list=document.getElementById(`sec-list-${wi}`);
   wall.sections.forEach((s,si)=>{
     const item=document.createElement('div');item.className='section-item';
-    item.innerHTML=`
-      <span style="font-size:10px;color:#ccc;min-width:16px">${si+1}.</span>
+    item.innerHTML=`<span style="font-size:10px;color:#ccc;min-width:16px">${si+1}.</span>
       <input type="text" value="${s.label}" placeholder="Nom" oninput="setupConfig.walls[${wi}].sections[${si}].label=this.value">
       <input class="section-num-input" type="number" min="1" max="12" value="${s.cols}" oninput="setupConfig.walls[${wi}].sections[${si}].cols=parseInt(this.value)||1">
       <input class="section-num-input" type="number" min="1" max="12" value="${s.rows}" oninput="setupConfig.walls[${wi}].sections[${si}].rows=parseInt(this.value)||1">
       <button class="btn-del" onclick="delSection(${wi},${si})">×</button>`;
-    list.appendChild(item);
-  });
+    list.appendChild(item);});
 }
-
-function addSection(wi){const defRows=parseInt(document.getElementById('default-rows').value)||7;setupConfig.walls[wi].sections.push({label:'Nouvelle section',cols:3,rows:defRows});renderSectionsFor(wi);}
+function addSection(wi){setupConfig.walls[wi].sections.push({label:'Nouvelle section',cols:3,rows:parseInt(document.getElementById('default-rows').value)||7});renderSectionsFor(wi);}
 function delSection(wi,si){setupConfig.walls[wi].sections.splice(si,1);renderSectionsFor(wi);}
-
 function buildVitrinesEditor(){
   const nb=parseInt(document.getElementById('nb-vitrines').value)||0;
   const isL=setupConfig.type==='lunetterie';
-  if(setupConfig.vitrines.length!==nb){
-    setupConfig.vitrines=[];
-    for(let i=0;i<nb;i++){const tmpl=LUNETTERIE_TEMPLATE.vitrines[i];setupConfig.vitrines.push(isL&&tmpl?{...tmpl}:{name:`Vitrine ${i+1}`,drawers:4,drawerCols:3,drawerRows:4});}
-  }
+  if(setupConfig.vitrines.length!==nb){setupConfig.vitrines=[];
+    for(let i=0;i<nb;i++){const t=LT.vitrines[i];setupConfig.vitrines.push(isL&&t?{...t}:{name:`Vitrine ${i+1}`,drawers:4,drawerCols:3,drawerRows:4});}}
   const ed=document.getElementById('vitrines-editor');
-  if(!nb){ed.innerHTML='<p style="color:#aaa;font-size:13px">Aucune vitrine configurée.</p>';return;}
+  if(!nb){ed.innerHTML='<p style="color:#aaa;font-size:13px">Aucune vitrine.</p>';return;}
   ed.innerHTML='';
   setupConfig.vitrines.forEach((v,i)=>{
     const card=document.createElement('div');card.className='vitrine-config';
     card.innerHTML=`<h4>Vitrine ${i+1}</h4>
       <div class="field-group"><label class="field-label">Nom</label><input class="field-input" value="${v.name}" oninput="setupConfig.vitrines[${i}].name=this.value"></div>
       <div class="field-row">
-        <div class="field-group"><label class="field-label">Nombre de tiroirs</label><input class="field-input" type="number" min="1" max="12" value="${v.drawers}" oninput="setupConfig.vitrines[${i}].drawers=parseInt(this.value)||1"></div>
-        <div class="field-group"><label class="field-label">Colonnes / tiroir</label><input class="field-input" type="number" min="1" max="8" value="${v.drawerCols}" oninput="setupConfig.vitrines[${i}].drawerCols=parseInt(this.value)||1"></div>
+        <div class="field-group"><label class="field-label">Tiroirs</label><input class="field-input" type="number" min="1" max="12" value="${v.drawers}" oninput="setupConfig.vitrines[${i}].drawers=parseInt(this.value)||1"></div>
+        <div class="field-group"><label class="field-label">Cols/tiroir</label><input class="field-input" type="number" min="1" max="8" value="${v.drawerCols}" oninput="setupConfig.vitrines[${i}].drawerCols=parseInt(this.value)||1"></div>
       </div>
-      <div class="field-group"><label class="field-label">Montures par colonne</label><input class="field-input" type="number" min="1" max="8" value="${v.drawerRows}" oninput="setupConfig.vitrines[${i}].drawerRows=parseInt(this.value)||1"></div>`;
-    ed.appendChild(card);
-  });
+      <div class="field-group"><label class="field-label">Montures/colonne</label><input class="field-input" type="number" min="1" max="8" value="${v.drawerRows}" oninput="setupConfig.vitrines[${i}].drawerRows=parseInt(this.value)||1"></div>`;
+    ed.appendChild(card);});
 }
-
-async function finishSetup(){
+function finishSetup(){
   const name=document.getElementById('store-name-input').value.trim();if(!name)return;
   const sections=[];
-  setupConfig.walls.forEach((wall,wi)=>{
-    wall.sections.forEach((s,si)=>{
-      const id=`w${wi}s${si}_${Date.now()+si}`;
-      sections.push({id,label:s.label,wall:wi,wallName:wall.name,cols:s.cols,rows:s.rows,
-        slots:Array.from({length:s.cols*s.rows},()=>({frame:null,stolen:false}))});
-    });
-  });
+  setupConfig.walls.forEach((wall,wi)=>wall.sections.forEach((s,si)=>{
+    const id=`w${wi}s${si}_${Date.now()+si}`;
+    sections.push({id,label:s.label,wall:wi,wallName:wall.name,cols:s.cols,rows:s.rows,slots:Array.from({length:s.cols*s.rows},()=>({frame:null,stolen:false}))});
+  }));
   setupConfig.vitrines.forEach((v,vi)=>{
     const id=`vit${vi}_${Date.now()+vi}`;
-    sections.push({id,label:v.name,wall:'vit',drawers:v.drawers,drawerCols:v.drawerCols,drawerRows:v.drawerRows,
-      slots:Array.from({length:v.drawers*v.drawerCols*v.drawerRows},()=>({frame:null,stolen:false}))});
+    sections.push({id,label:v.name,wall:'vit',drawers:v.drawers,drawerCols:v.drawerCols,drawerRows:v.drawerRows,slots:Array.from({length:v.drawers*v.drawerCols*v.drawerRows},()=>({frame:null,stolen:false}))});
   });
   const store={id:'store_'+Date.now(),name,type:setupConfig.type,wallNames:setupConfig.walls.map(w=>w.name),sections};
-  stores.push(store);
-  await saveConfig();
-  loadStore(store);
+  stores.push(store);saveLocal();loadStore(store);
 }
 
-// ══════════════════════════════════════════════════════
-// APP PRINCIPALE
-// ══════════════════════════════════════════════════════
 function loadStore(store){
   currentStore=store;activeTab=null;
   document.getElementById('app-store-label').textContent=store.name;
-  buildAppTabs();
-  const first=store.sections[0];if(first)setActiveTab(first.id);
-  show('screen-app');
+  buildAppTabs();const first=store.sections[0];if(first)setActiveTab(first.id);show('screen-app');
 }
-
 function buildAppTabs(){
   const tabRows=document.getElementById('tab-rows');tabRows.innerHTML='';
   const wallIndices=[...new Set(currentStore.sections.filter(s=>s.wall!=='vit').map(s=>s.wall))];
@@ -785,250 +397,139 @@ function buildAppTabs(){
     const row=document.createElement('div');row.className='tab-row';
     row.innerHTML=`<div class="row-label">${currentStore.wallNames[wi]||`Mur ${wi+1}`}</div>`;
     currentStore.sections.filter(s=>s.wall===wi).forEach(s=>{
-      const btn=document.createElement('button');
-      btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall=wi;
-      btn.textContent=s.label;btn.onclick=()=>setActiveTab(s.id);
-      row.appendChild(btn);
-    });
-    tabRows.appendChild(row);
-  });
+      const btn=document.createElement('button');btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall=wi;
+      btn.textContent=s.label;btn.onclick=()=>setActiveTab(s.id);row.appendChild(btn);});
+    tabRows.appendChild(row);});
   if(hasVit){
     const row=document.createElement('div');row.className='tab-row';
     row.innerHTML='<div class="row-label">Vitrines</div>';
     currentStore.sections.filter(s=>s.wall==='vit').forEach(s=>{
-      const btn=document.createElement('button');
-      btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall='vit';
-      btn.textContent=s.label;btn.onclick=()=>setActiveTab(s.id);
-      row.appendChild(btn);
-    });
-    tabRows.appendChild(row);
-  }
+      const btn=document.createElement('button');btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall='vit';
+      btn.textContent=s.label;btn.onclick=()=>setActiveTab(s.id);row.appendChild(btn);});
+    tabRows.appendChild(row);}
 }
-
 function setActiveTab(id){
-  activeTab=id;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active-left','active-right','active-vit'));
+  activeTab=id;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active-left','active-right','active-vit'));
   const tab=document.querySelector(`.tab[data-id="${id}"]`);if(!tab)return;
   const wall=tab.dataset.wall;
   tab.classList.add(wall==='vit'?'active-vit':wall==='0'?'active-left':'active-right');
   renderPanel();
 }
-
 function renderPanel(){
   const sec=currentStore.sections.find(s=>s.id===activeTab);if(!sec)return;
   const content=document.getElementById('content');content.innerHTML='';
-  const occ=sec.slots.filter(s=>s.frame).length;
-  const stolen=sec.slots.filter(s=>s.stolen).length;
+  const occ=sec.slots.filter(s=>s.frame).length;const stolen=sec.slots.filter(s=>s.stolen).length;
   const hdr=document.createElement('div');hdr.className='section-header';
-  hdr.innerHTML=`
-    <div class="section-title">${sec.label}</div>
-    <div class="section-sub">${sec.wall==='vit'?`${sec.drawers} tiroirs`:`${sec.cols}×${sec.rows}`}</div>
-    <div class="section-count">${occ}/${sec.slots.length}${stolen?` · <span style="color:#ef4444">${stolen} vol</span>`:''}</div>`;
-  content.appendChild(hdr);
-  sec.wall==='vit'?renderVitrine(sec,content):renderWall(sec,content);
-  updateStats();
+  hdr.innerHTML=`<div class="section-title">${sec.label}</div><div class="section-sub">${sec.wall==='vit'?`${sec.drawers} tiroirs`:`${sec.cols}×${sec.rows}`}</div><div class="section-count">${occ}/${sec.slots.length}${stolen?` · <span style="color:#ef4444">${stolen} vol</span>`:''}</div>`;
+  content.appendChild(hdr);sec.wall==='vit'?renderVitrine(sec,content):renderWall(sec,content);updateStats();
 }
-
 function renderWall(sec,container){
   const outer=document.createElement('div');outer.className='wall-outer';
   const grid=document.createElement('div');grid.className='wall-grid';
   grid.style.gridTemplateColumns=`repeat(${sec.cols},68px)`;
-  for(let col=0;col<sec.cols;col++){
-    for(let row=0;row<sec.rows;row++){
-      const idx=col*sec.rows+row;const s=sec.slots[idx];
-      const box=document.createElement('div');
-      box.className='box'+(s.frame?' occupied':'')+(s.stolen?' stolen':'');
-      box.style.gridColumn=col+1;box.style.gridRow=row+1;
-      let inner=`<div class="bpos">${idx+1}</div>`;
-      if(s.frame){inner+=`<div class="bname">${s.frame.name}</div><div class="bbrand">Ray-Ban</div>`;if(s.stolen)inner+=`<div class="bvol">Vol</div>`;}
-      else inner+=`<div class="bempty">+</div>`;
-      box.innerHTML=inner;
-      box.addEventListener('click',()=>openModal(sec.id,idx));
-      grid.appendChild(box);
-    }
-  }
+  for(let col=0;col<sec.cols;col++)for(let row=0;row<sec.rows;row++){
+    const idx=col*sec.rows+row;const s=sec.slots[idx];
+    const box=document.createElement('div');
+    box.className='box'+(s.frame?' occupied':'')+(s.stolen?' stolen':'');
+    box.style.gridColumn=col+1;box.style.gridRow=row+1;
+    let inner=`<div class="bpos">${idx+1}</div>`;
+    if(s.frame){inner+=`<div class="bname">${s.frame.name}</div><div class="btype">${s.frame.type||''}</div>`;if(s.stolen)inner+=`<div class="bvol">Vol</div>`;}
+    else inner+=`<div class="bempty">+</div>`;
+    box.innerHTML=inner;box.addEventListener('click',()=>openModal(sec.id,idx));grid.appendChild(box);}
   outer.appendChild(grid);container.appendChild(outer);
 }
-
 function renderVitrine(sec,container){
   const outer=document.createElement('div');outer.className='vitrine-outer';
   outer.innerHTML=`<div class="vitrine-lbl">${sec.label}</div>`;
   const drawersEl=document.createElement('div');drawersEl.className='drawers';
   const half=Math.ceil(sec.drawers/2);
   for(let d=0;d<sec.drawers;d++){
-    if(d===half){
-      const sep=document.createElement('div');sep.className='drawer-sep';drawersEl.appendChild(sep);
-      const sl=document.createElement('div');sl.className='drawer-sep-lbl';sl.textContent='— séparation —';drawersEl.appendChild(sl);
-    }
+    if(d===half){const sep=document.createElement('div');sep.className='drawer-sep';drawersEl.appendChild(sep);const sl=document.createElement('div');sl.className='drawer-sep-lbl';sl.textContent='— séparation —';drawersEl.appendChild(sl);}
     const row=document.createElement('div');row.className='drawer-row';
     const dlbl=document.createElement('div');dlbl.className='drawer-label';dlbl.textContent=`Tiroir ${d+1}`;row.appendChild(dlbl);
     const slEl=document.createElement('div');slEl.className='drawer-slots';
     const perD=sec.drawerCols*sec.drawerRows;
     for(let i=0;i<perD;i++){
       const idx=d*perD+i;const s=sec.slots[idx];
-      const vbox=document.createElement('div');
-      vbox.className='vbox'+(s.frame?' occupied':'')+(s.stolen?' stolen':'');
+      const vbox=document.createElement('div');vbox.className='vbox'+(s.frame?' occupied':'')+(s.stolen?' stolen':'');
       let inner=`<div class="bpos">T${d+1}-${i+1}</div>`;
-      if(s.frame){inner+=`<div class="bname">${s.frame.name}</div><div class="bbrand">Ray-Ban</div>`;if(s.stolen)inner+=`<div class="bvol">Vol</div>`;}
+      if(s.frame){inner+=`<div class="bname">${s.frame.name}</div><div class="btype">${s.frame.type||''}</div>`;if(s.stolen)inner+=`<div class="bvol">Vol</div>`;}
       else inner+=`<div class="bempty">+</div>`;
-      vbox.innerHTML=inner;
-      vbox.addEventListener('click',()=>openModal(sec.id,idx));
-      slEl.appendChild(vbox);
-    }
-    row.appendChild(slEl);drawersEl.appendChild(row);
-  }
+      vbox.innerHTML=inner;vbox.addEventListener('click',()=>openModal(sec.id,idx));slEl.appendChild(vbox);}
+    row.appendChild(slEl);drawersEl.appendChild(row);}
   outer.appendChild(drawersEl);container.appendChild(outer);
 }
-
 function updateStats(){
   let total=0,occ=0,stolen=0;
   currentStore.sections.forEach(s=>{total+=s.slots.length;s.slots.forEach(sl=>{if(sl.frame)occ++;if(sl.stolen)stolen++;});});
-  document.getElementById('h-total').textContent=total;
-  document.getElementById('h-occ').textContent=occ;
-  document.getElementById('h-stolen').textContent=stolen;
+  document.getElementById('h-total').textContent=total;document.getElementById('h-occ').textContent=occ;document.getElementById('h-stolen').textContent=stolen;
 }
-
-// ══════════════════════════════════════════════════════
-// MODALS
-// ══════════════════════════════════════════════════════
-function openModal(secId,idx){
-  const sec=currentStore.sections.find(s=>s.id===secId);
-  sec.slots[idx].frame?showForm(secId,idx,sec.slots[idx].frame):showChoice(secId,idx);
-}
-
+function openModal(secId,idx){const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].frame?showForm(secId,idx,sec.slots[idx].frame):showChoice(secId,idx);}
 function showChoice(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);
   document.getElementById('modal-root').innerHTML=`
   <div class="modal-bg" onclick="if(event.target===this){stopScanner();closeModal();}">
-    <div class="modal">
-      <h3>Ajouter une monture</h3>
-      <div class="modal-sub">${sec.label} — position ${idx+1}</div>
+    <div class="modal"><h3>Ajouter une monture</h3><div class="modal-sub">${sec.label} — position ${idx+1}</div>
       <div class="entry-choice">
-        <div class="choice-btn" onclick="showForm('${secId}',${idx},{})">
-          <div class="choice-icon">⌨️</div>
-          <div class="choice-label">Manuel</div>
-          <div class="choice-sub">Remplir le formulaire</div>
-        </div>
-        <div class="choice-btn scan-c" onclick="showScanner('${secId}',${idx})">
-          <div class="choice-icon">📷</div>
-          <div class="choice-label">Scanner</div>
-          <div class="choice-sub">Caméra / code-barres</div>
-        </div>
+        <div class="choice-btn" onclick="showForm('${secId}',${idx},{})"><div class="choice-icon">⌨️</div><div class="choice-label">Manuel</div><div class="choice-sub">Remplir le formulaire</div></div>
+        <div class="choice-btn scan-c" onclick="showScanner('${secId}',${idx})"><div class="choice-icon">📷</div><div class="choice-label">Scanner</div><div class="choice-sub">Caméra / code-barres</div></div>
       </div>
       <div class="modal-actions"><button onclick="closeModal()">Annuler</button></div>
-    </div>
-  </div>`;
-}
-
+    </div></div>`;}
 function showForm(secId,idx,prefill){
-  const sec=currentStore.sections.find(s=>s.id===secId);
-  const s=sec.slots[idx];const f=prefill||{};
+  const sec=currentStore.sections.find(s=>s.id===secId);const s=sec.slots[idx];const f=prefill||{};
   document.getElementById('modal-root').innerHTML=`
   <div class="modal-bg" onclick="if(event.target===this)closeModal()">
-    <div class="modal">
-      <h3>${s.frame?'Modifier':'Nouvelle monture'}</h3>
-      <div class="modal-sub">${sec.label} — position ${idx+1}</div>
-      <label>UPC / Code-barres</label>
-      <input type="text" id="f-upc" value="${f.upc||''}" placeholder="Ex: 805289168" class="${f.upc?'upc-found':''}" oninput="doLookupUPC(this.value)">
-      <label>Nom du modèle</label>
-      <input type="text" id="f-name" value="${f.name||''}" placeholder="Ex: Wayfarer RB2140">
-      <label>Marque</label>
-      <input type="text" id="f-brand" value="Ray-Ban" disabled style="background:#f0f0f0;color:#999;cursor:not-allowed;">
-      <label>Couleur</label>
-      <input type="text" id="f-color" value="${f.color||''}" placeholder="Ex: Noir 901">
+    <div class="modal"><h3>${s.frame?'Modifier':'Nouvelle monture'}</h3><div class="modal-sub">${sec.label} — position ${idx+1}</div>
+      <label>UPC / Code-barres</label><input type="text" id="f-upc" value="${f.upc||''}" placeholder="Ex: 8056597495301" class="${f.upc?'upc-found':''}" oninput="doLookupUPC(this.value)">
+      <label>Type</label><input type="text" id="f-type" value="${f.type||''}" placeholder="Ex: Ray-Ban Sun">
+      <label>Nom du modèle</label><input type="text" id="f-name" value="${f.name||''}" placeholder="Ex: RB2140">
+      <label>Couleur</label><input type="text" id="f-color" value="${f.color||''}" placeholder="Ex: 901">
+      <label>Taille</label><input type="text" id="f-size" value="${f.size||''}" placeholder="Ex: 52mm">
       <div class="modal-actions">
         ${s.frame?`<button class="btn-stolen" onclick="markStolen('${secId}',${idx})">${s.stolen?'Annuler vol':'Signaler vol'}</button>`:''}
         ${s.frame?`<button onclick="removeFrame('${secId}',${idx})">Retirer</button>`:''}
         <button onclick="${s.frame?'closeModal()':` showChoice('${secId}',${idx})`}">← Retour</button>
         <button class="btn-save" onclick="saveFrame('${secId}',${idx})">Enregistrer</button>
-      </div>
-    </div>
-  </div>`;
-}
-
+      </div></div></div>`;}
 async function doLookupUPC(upc){
-  if(!upc||upc.length<4)return;
-  const item=await lookupUPC(upc);
-  const input=document.getElementById('f-upc');
-  if(item){
-    input.classList.add('upc-found');
-    document.getElementById('f-name').value=item.name||'';
-    document.getElementById('f-color').value=item.color||'';
-  } else { input.classList.remove('upc-found'); }
-}
-
+  if(!upc||upc.length<8)return;
+  const item=await lookupUPC(upc);const input=document.getElementById('f-upc');
+  if(item){input.classList.add('upc-found');document.getElementById('f-type').value=item.type||'';document.getElementById('f-name').value=item.name||'';document.getElementById('f-color').value=item.color||'';document.getElementById('f-size').value=item.size||'';}
+  else input.classList.remove('upc-found');}
 function showScanner(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);
   document.getElementById('modal-root').innerHTML=`
   <div class="modal-bg">
-    <div class="modal">
-      <h3>Scanner un code-barres</h3>
-      <div class="modal-sub">${sec.label} — position ${idx+1}</div>
-      <div class="scan-hint">Pointez la caméra vers le code-barres de la boîte</div>
-      <div class="scanner-area"><div id="scanner-viewport"></div>
-        <div class="scan-overlay"><div class="scan-frame"><div class="scan-line"></div></div></div>
-      </div>
-      <div class="scan-status detecting" id="scan-status">🔍 Initialisation de la caméra...</div>
+    <div class="modal"><h3>Scanner un code-barres</h3><div class="modal-sub">${sec.label} — position ${idx+1}</div>
+      <div class="scan-hint">Pointez la caméra vers le code-barres</div>
+      <div class="scanner-area"><div id="scanner-viewport"></div><div class="scan-overlay"><div class="scan-frame"><div class="scan-line"></div></div></div></div>
+      <div class="scan-status detecting" id="scan-status">🔍 Initialisation...</div>
       <button class="btn-cancel-scan" onclick="stopScanner();showChoice('${secId}',${idx})">← Annuler</button>
-    </div>
-  </div>`;
-
+    </div></div>`;
   scannerRunning=true;
-  Quagga.init({
-    inputStream:{type:'LiveStream',target:document.getElementById('scanner-viewport'),
-      constraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},
-    decoder:{readers:['code_128_reader','ean_reader','ean_8_reader','code_39_reader','upc_reader','upc_e_reader']},
-    locate:true
-  },err=>{
-    if(err){
-      const st=document.getElementById('scan-status');
-      if(st){st.className='scan-status notfound';st.textContent='⚠️ Accès caméra refusé. Utilisez la saisie manuelle.';}
-    } else { Quagga.start();const st=document.getElementById('scan-status');if(st)st.textContent='🔍 Recherche en cours...'; }
-  });
-
+  Quagga.init({inputStream:{type:'LiveStream',target:document.getElementById('scanner-viewport'),constraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},decoder:{readers:['code_128_reader','ean_reader','ean_8_reader','code_39_reader','upc_reader','upc_e_reader']},locate:true},err=>{
+    if(err){const st=document.getElementById('scan-status');if(st){st.className='scan-status notfound';st.textContent='⚠️ Accès caméra refusé.';}}
+    else{Quagga.start();const st=document.getElementById('scan-status');if(st)st.textContent='🔍 Recherche en cours...';}});
   let lastCode=null;
   Quagga.onDetected(async result=>{
-    const code=result.codeResult.code;
-    if(code===lastCode)return;lastCode=code;
+    const code=result.codeResult.code;if(code===lastCode)return;lastCode=code;
     const st=document.getElementById('scan-status');if(!st)return;
-    st.className='scan-status detecting';st.textContent=`UPC détecté : ${code} — recherche...`;
+    st.className='scan-status detecting';st.textContent=`UPC: ${code} — recherche...`;
     stopScanner();
     const item=await lookupUPC(code);
-    if(item){
-      if(st){st.className='scan-status found';st.textContent=`✓ Trouvé : Ray-Ban ${item.name}`;}
-      setTimeout(()=>showForm(secId,idx,{upc:code,...item}),600);
-    } else {
-      if(st){st.className='scan-status notfound';st.textContent=`UPC "${code}" non trouvé dans l'inventaire`;}
-      setTimeout(()=>showForm(secId,idx,{upc:code}),800);
-    }
-  });
-}
-
+    if(item){if(st){st.className='scan-status found';st.textContent=`✓ ${item.type} ${item.name}`;}setTimeout(()=>showForm(secId,idx,{upc:code,...item}),600);}
+    else{if(st){st.className='scan-status notfound';st.textContent=`"${code}" non trouvé`;}setTimeout(()=>showForm(secId,idx,{upc:code}),800);}});}
 function stopScanner(){if(scannerRunning){try{Quagga.stop();}catch(e){}scannerRunning=false;}}
 function closeModal(){stopScanner();document.getElementById('modal-root').innerHTML='';}
-
-async function saveFrame(secId,idx){
+function saveFrame(secId,idx){
   const name=document.getElementById('f-name').value.trim();
   if(!name){document.getElementById('f-name').style.borderColor='#ef4444';document.getElementById('f-name').focus();return;}
   const sec=currentStore.sections.find(s=>s.id===secId);
-  const frame={name,upc:document.getElementById('f-upc').value.trim(),brand:'Ray-Ban',color:document.getElementById('f-color').value.trim()};
-  sec.slots[idx].frame=frame;sec.slots[idx].stolen=false;
-  closeModal();renderPanel();
-  try{setSyncState('syncing');await saveConfig();await savePresentoir();setSyncState('ok');}catch(e){setSyncState('error');}
-}
-
-async function removeFrame(secId,idx){
-  currentStore.sections.find(s=>s.id===secId).slots[idx]={frame:null,stolen:false};
-  closeModal();renderPanel();
-  try{setSyncState('syncing');await saveConfig();await savePresentoir();setSyncState('ok');}catch(e){setSyncState('error');}
-}
-
-async function markStolen(secId,idx){
-  const sec=currentStore.sections.find(s=>s.id===secId);
-  sec.slots[idx].stolen=!sec.slots[idx].stolen;
-  closeModal();renderPanel();
-  try{setSyncState('syncing');await savePresentoir();setSyncState('ok');}catch(e){setSyncState('error');}
-}
+  sec.slots[idx].frame={upc:document.getElementById('f-upc').value.trim(),type:document.getElementById('f-type').value.trim(),name,color:document.getElementById('f-color').value.trim(),size:document.getElementById('f-size').value.trim()};
+  sec.slots[idx].stolen=false;closeModal();renderPanel();saveLocal();}
+function removeFrame(secId,idx){currentStore.sections.find(s=>s.id===secId).slots[idx]={frame:null,stolen:false};closeModal();renderPanel();saveLocal();}
+function markStolen(secId,idx){const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].stolen=!sec.slots[idx].stolen;closeModal();renderPanel();saveLocal();}
 </script>
 </body>
 </html>
