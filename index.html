@@ -29,6 +29,8 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .btn-new-store{width:100%;padding:14px;border-radius:12px;border:1.5px dashed #ccc;background:transparent;color:#555;font-size:14px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
 .btn-new-store:hover{border-color:#0f9d58;color:#0f9d58;background:#e6f4ea;}
 .sync-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:#e6f4ea;color:#0f9d58;border:1px solid #a8d5b5;}
+.sync-badge.syncing{background:#fffbeb;color:#92400e;border-color:#fcd34d;}
+.sync-badge.error{background:#fef2f2;color:#b91c1c;border-color:#fca5a5;}
 #screen-setup{display:none;min-height:100vh;}
 .setup-header{background:#111;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;}
 .setup-header h2{font-size:15px;font-weight:500;}
@@ -78,7 +80,9 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .hstat{font-size:11px;color:rgba(255,255,255,0.6);}
 .hstat span{color:#fff;font-weight:500;margin-left:3px;}
 .hstat span.red{color:#fca5a5;}
-.sync-ind{font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.25);}
+.sync-ind{font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.25);white-space:nowrap;}
+.sync-ind.syncing{background:rgba(252,211,77,0.2);color:#fcd34d;}
+.sync-ind.error{background:rgba(239,68,68,0.2);color:#fca5a5;}
 .tab-rows{background:#1a1a1a;border-bottom:1px solid #333;}
 .tab-row{display:flex;align-items:center;gap:2px;padding:5px 12px 0;overflow-x:auto;scrollbar-width:none;border-top:1px solid #252525;}
 .tab-row:first-child{border-top:none;}
@@ -159,7 +163,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 <body>
 <div id="screen-loading"><div class="spinner"></div><div class="loading-txt" id="loading-txt">Chargement...</div></div>
 <div id="screen-home">
-  <div class="home-hero"><h1>Présentoir Pro</h1><p>Ray-Ban · Synchronisé avec Google Sheets</p></div>
+  <div class="home-hero"><h1>Présentoir Pro</h1><p>Ray-Ban · Synchronisé sur tous les appareils</p></div>
   <div class="home-body">
     <div class="home-section-title">Mes magasins <span class="sync-badge" id="sync-badge">● Google Sheets</span></div>
     <div class="store-list" id="store-list"></div>
@@ -222,29 +226,47 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 </div>
 <div id="modal-root"></div>
 <script>
-const SHEET_ID='1N7yl4yyNL_Rp7R5xrJ2S7V0QDvnhsP1N7mgqm_jn1Sk';
-const API_KEY='AIzaSyAxdV_ZBXUQrCgdG7MCDF6CGWZLV7LQch0';
+// ══════════════════════════════════════
+// CONFIG
+// ══════════════════════════════════════
+const SHEET_ID  = '1N7yl4yyNL_Rp7R5xrJ2S7V0QDvnhsP1N7mgqm_jn1Sk';
+const API_KEY   = 'AIzaSyAxdV_ZBXUQrCgdG7MCDF6CGWZLV7LQch0';
+const GAS_URL   = 'https://script.google.com/macros/s/AKfycbyIyFjsjRyuH0qVno_QlZjl_o16BXbcuiZmyzK46HzcUNa6tuQfPxWHIllgfxpw3Kmb/exec';
 
-async function lookupUPC(upc){
-  try{
-    const url=`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Inventaire!A:E?key=${API_KEY}`;
-    const res=await fetch(url);const data=await res.json();
-    if(!data.values)return null;
-    const upcStr=String(upc).trim();
-    for(let i=2;i<data.values.length;i++){
-      const row=data.values[i];
-      if(row&&String(row[0]).trim()===upcStr)
-        return{upc:row[0],type:row[1]||'',name:row[2]||'',color:row[3]||'',size:row[4]||''};
+// ══════════════════════════════════════
+// APPS SCRIPT — lecture/écriture Sheets
+// ══════════════════════════════════════
+async function gasCall(action, payload) {
+  const url = GAS_URL + '?action=' + action + '&data=' + encodeURIComponent(JSON.stringify(payload||{}));
+  const res  = await fetch(url);
+  return res.json();
+}
+
+async function lookupUPC(upc) {
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Inventaire!A:E?key=${API_KEY}`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.values) return null;
+    const upcStr = String(upc).trim();
+    for (let i = 2; i < data.values.length; i++) {
+      const row = data.values[i];
+      if (row && String(row[0]).trim() === upcStr)
+        return {upc:row[0],type:row[1]||'',name:row[2]||'',color:row[3]||'',size:row[4]||''};
     }
-  }catch(e){console.error(e);}
+  } catch(e) { console.error(e); }
   return null;
 }
 
-let stores=JSON.parse(localStorage.getItem('pp_stores')||'[]');
-let currentStore=null,activeTab=null,scannerRunning=false,setupWallIdx=0;
-let setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};
+// ══════════════════════════════════════
+// ÉTAT
+// ══════════════════════════════════════
+let stores = [];
+let currentStore = null, activeTab = null, scannerRunning = false, setupWallIdx = 0;
+let setupConfig = {type:'lunetterie',name:'',walls:[],vitrines:[]};
+let syncPending = false;
 
-const LT={
+const LT = {
   walls:[
     {name:'Mur gauche',sections:[
       {label:'Enfants',cols:3,rows:7},{label:'Classique urbain 1',cols:4,rows:7},
@@ -259,47 +281,124 @@ const LT={
   vitrines:[{name:'Vitrine 1',drawers:6,drawerCols:3,drawerRows:4},{name:'Vitrine 2',drawers:6,drawerCols:3,drawerRows:4}]
 };
 
-function saveLocal(){
-  const slots=[];
-  stores.forEach(store=>store.sections.forEach(sec=>sec.slots.forEach((sl,idx)=>{
-    if(sl.frame)slots.push({sectionId:sec.id,idx,frame:sl.frame,stolen:sl.stolen||false});
+// ══════════════════════════════════════
+// SYNC — Google Sheets via Apps Script
+// ══════════════════════════════════════
+function buildSlotsPayload() {
+  const slots = [];
+  stores.forEach(store => store.sections.forEach(sec => sec.slots.forEach((sl, idx) => {
+    if (sl.frame) slots.push({sectionId:sec.id, idx, frame:sl.frame, stolen:sl.stolen||false});
   })));
-  localStorage.setItem('pp_stores',JSON.stringify(stores));
-  localStorage.setItem('pp_slots',JSON.stringify(slots));
+  return slots;
 }
 
-function loadLocal(){
-  const slots=JSON.parse(localStorage.getItem('pp_slots')||'[]');
-  slots.forEach(sl=>stores.forEach(store=>{
-    const sec=store.sections.find(s=>s.id===sl.sectionId);
-    if(sec&&sec.slots[sl.idx]!==undefined)sec.slots[sl.idx]={frame:sl.frame,stolen:sl.stolen||false};
+async function syncToSheets() {
+  setSyncState('syncing');
+  try {
+    await gasCall('saveConfig', {stores});
+    await gasCall('savePresentoir', {slots: buildSlotsPayload()});
+    localStorage.setItem('pp_stores', JSON.stringify(stores));
+    localStorage.setItem('pp_slots', JSON.stringify(buildSlotsPayload()));
+    setSyncState('ok');
+  } catch(e) {
+    console.error('Sync error:', e);
+    localStorage.setItem('pp_stores', JSON.stringify(stores));
+    localStorage.setItem('pp_slots', JSON.stringify(buildSlotsPayload()));
+    setSyncState('error');
+  }
+}
+
+async function loadFromSheets() {
+  try {
+    setSyncState('syncing');
+    const cfg = await gasCall('loadConfig', {});
+    if (cfg && cfg.config && cfg.config.stores) {
+      stores = cfg.config.stores;
+      const pr = await gasCall('loadPresentoir', {});
+      if (pr && pr.slots) applySlots(pr.slots);
+      localStorage.setItem('pp_stores', JSON.stringify(stores));
+      setSyncState('ok');
+      return true;
+    }
+  } catch(e) { console.error('Load error:', e); }
+  return false;
+}
+
+function applySlots(slots) {
+  slots.forEach(sl => stores.forEach(store => {
+    const sec = store.sections.find(s => s.id === sl.sectionId);
+    if (sec && sec.slots[sl.idx] !== undefined)
+      sec.slots[sl.idx] = {frame:sl.frame, stolen:sl.stolen||false};
   }));
 }
 
-window.addEventListener('load',()=>{loadLocal();renderHome();show('screen-home');});
+function loadFromLocal() {
+  const s = localStorage.getItem('pp_stores');
+  if (s) { stores = JSON.parse(s); }
+  const sl = localStorage.getItem('pp_slots');
+  if (sl) applySlots(JSON.parse(sl));
+}
 
-function show(id){
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+window.addEventListener('load', async () => {
+  document.getElementById('loading-txt').textContent = 'Synchronisation avec Google Sheets...';
+  loadFromLocal(); // Chargement immédiat depuis le cache local
+  const loaded = await loadFromSheets(); // Puis synchronisation avec Sheets
+  if (!loaded && stores.length === 0) {
+    // Fallback: données locales seulement
+  }
+  renderHome();
+  show('screen-home');
+});
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function show(id) {
   ['screen-loading','screen-home','screen-setup','screen-app'].forEach(s=>document.getElementById(s).style.display='none');
-  document.getElementById(id).style.display=id==='screen-home'?'flex':'block';
+  document.getElementById(id).style.display = id==='screen-home'?'flex':'block';
 }
 function goHome(){stopScanner();renderHome();show('screen-home');}
 
-function renderHome(){
-  const list=document.getElementById('store-list');
-  if(!stores.length){list.innerHTML='<div style="font-size:13px;color:#aaa;text-align:center;padding:20px 0">Aucun magasin configuré</div>';return;}
+function setSyncState(state) {
+  ['sync-badge','sync-ind'].forEach(id => {
+    const el = document.getElementById(id); if(!el) return;
+    el.className = el.className.replace(/\s*(syncing|error)/g,'');
+    if(state==='syncing'){el.classList.add('syncing');el.textContent='↻ Sync...';}
+    else if(state==='error'){el.classList.add('error');el.textContent='⚠ Hors ligne';}
+    else {el.textContent='● Google Sheets';}
+  });
+}
+
+// ══════════════════════════════════════
+// ACCUEIL
+// ══════════════════════════════════════
+function renderHome() {
+  const list = document.getElementById('store-list');
+  if (!stores.length) {
+    list.innerHTML='<div style="font-size:13px;color:#aaa;text-align:center;padding:20px 0">Aucun magasin configuré</div>';
+    return;
+  }
   list.innerHTML='';
-  stores.forEach(store=>{
-    const total=store.sections.reduce((a,s)=>a+s.slots.length,0);
-    const occ=store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.frame).length,0);
-    const stolen=store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.stolen).length,0);
-    const card=document.createElement('div');card.className='store-card';
+  stores.forEach(store => {
+    const total  = store.sections.reduce((a,s)=>a+s.slots.length,0);
+    const occ    = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.frame).length,0);
+    const stolen = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.stolen).length,0);
+    const card = document.createElement('div'); card.className='store-card';
     card.innerHTML=`<div class="store-card-left"><div class="store-avatar">👓</div><div>
       <div class="store-name">${store.name}</div>
       <div class="store-meta">${occ}/${total} occupés${stolen?` · <span style="color:#ef4444">${stolen} vol(s)</span>`:''}</div>
       </div></div><div class="store-arrow">›</div>`;
-    card.onclick=()=>loadStore(store);list.appendChild(card);});
+    card.onclick=()=>loadStore(store);
+    list.appendChild(card);
+  });
 }
 
+// ══════════════════════════════════════
+// SETUP
+// ══════════════════════════════════════
 function startSetup(){
   setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};setupWallIdx=0;
   document.querySelectorAll('.setup-step').forEach(s=>s.classList.remove('active'));
@@ -351,8 +450,7 @@ function renderSectionsFor(wi){
 function addSection(wi){setupConfig.walls[wi].sections.push({label:'Nouvelle section',cols:3,rows:parseInt(document.getElementById('default-rows').value)||7});renderSectionsFor(wi);}
 function delSection(wi,si){setupConfig.walls[wi].sections.splice(si,1);renderSectionsFor(wi);}
 function buildVitrinesEditor(){
-  const nb=parseInt(document.getElementById('nb-vitrines').value)||0;
-  const isL=setupConfig.type==='lunetterie';
+  const nb=parseInt(document.getElementById('nb-vitrines').value)||0;const isL=setupConfig.type==='lunetterie';
   if(setupConfig.vitrines.length!==nb){setupConfig.vitrines=[];
     for(let i=0;i<nb;i++){const t=LT.vitrines[i];setupConfig.vitrines.push(isL&&t?{...t}:{name:`Vitrine ${i+1}`,drawers:4,drawerCols:3,drawerRows:4});}}
   const ed=document.getElementById('vitrines-editor');
@@ -369,21 +467,25 @@ function buildVitrinesEditor(){
       <div class="field-group"><label class="field-label">Montures/colonne</label><input class="field-input" type="number" min="1" max="8" value="${v.drawerRows}" oninput="setupConfig.vitrines[${i}].drawerRows=parseInt(this.value)||1"></div>`;
     ed.appendChild(card);});
 }
-function finishSetup(){
+async function finishSetup(){
   const name=document.getElementById('store-name-input').value.trim();if(!name)return;
   const sections=[];
   setupConfig.walls.forEach((wall,wi)=>wall.sections.forEach((s,si)=>{
     const id=`w${wi}s${si}_${Date.now()+si}`;
-    sections.push({id,label:s.label,wall:wi,wallName:wall.name,cols:s.cols,rows:s.rows,slots:Array.from({length:s.cols*s.rows},()=>({frame:null,stolen:false}))});
-  }));
-  setupConfig.vitrines.forEach((v,vi)=>{
-    const id=`vit${vi}_${Date.now()+vi}`;
-    sections.push({id,label:v.name,wall:'vit',drawers:v.drawers,drawerCols:v.drawerCols,drawerRows:v.drawerRows,slots:Array.from({length:v.drawers*v.drawerCols*v.drawerRows},()=>({frame:null,stolen:false}))});
-  });
+    sections.push({id,label:s.label,wall:wi,wallName:wall.name,cols:s.cols,rows:s.rows,
+      slots:Array.from({length:s.cols*s.rows},()=>({frame:null,stolen:false}))});}));
+  setupConfig.vitrines.forEach((v,vi)=>{const id=`vit${vi}_${Date.now()+vi}`;
+    sections.push({id,label:v.name,wall:'vit',drawers:v.drawers,drawerCols:v.drawerCols,drawerRows:v.drawerRows,
+      slots:Array.from({length:v.drawers*v.drawerCols*v.drawerRows},()=>({frame:null,stolen:false}))});});
   const store={id:'store_'+Date.now(),name,type:setupConfig.type,wallNames:setupConfig.walls.map(w=>w.name),sections};
-  stores.push(store);saveLocal();loadStore(store);
+  stores.push(store);
+  await syncToSheets();
+  loadStore(store);
 }
 
+// ══════════════════════════════════════
+// APP
+// ══════════════════════════════════════
 function loadStore(store){
   currentStore=store;activeTab=null;
   document.getElementById('app-store-label').textContent=store.name;
@@ -400,8 +502,7 @@ function buildAppTabs(){
       const btn=document.createElement('button');btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall=wi;
       btn.textContent=s.label;btn.onclick=()=>setActiveTab(s.id);row.appendChild(btn);});
     tabRows.appendChild(row);});
-  if(hasVit){
-    const row=document.createElement('div');row.className='tab-row';
+  if(hasVit){const row=document.createElement('div');row.className='tab-row';
     row.innerHTML='<div class="row-label">Vitrines</div>';
     currentStore.sections.filter(s=>s.wall==='vit').forEach(s=>{
       const btn=document.createElement('button');btn.className='tab';btn.dataset.id=s.id;btn.dataset.wall='vit';
@@ -449,8 +550,7 @@ function renderVitrine(sec,container){
     const dlbl=document.createElement('div');dlbl.className='drawer-label';dlbl.textContent=`Tiroir ${d+1}`;row.appendChild(dlbl);
     const slEl=document.createElement('div');slEl.className='drawer-slots';
     const perD=sec.drawerCols*sec.drawerRows;
-    for(let i=0;i<perD;i++){
-      const idx=d*perD+i;const s=sec.slots[idx];
+    for(let i=0;i<perD;i++){const idx=d*perD+i;const s=sec.slots[idx];
       const vbox=document.createElement('div');vbox.className='vbox'+(s.frame?' occupied':'')+(s.stolen?' stolen':'');
       let inner=`<div class="bpos">T${d+1}-${i+1}</div>`;
       if(s.frame){inner+=`<div class="bname">${s.frame.name}</div><div class="btype">${s.frame.type||''}</div>`;if(s.stolen)inner+=`<div class="bvol">Vol</div>`;}
@@ -464,6 +564,10 @@ function updateStats(){
   currentStore.sections.forEach(s=>{total+=s.slots.length;s.slots.forEach(sl=>{if(sl.frame)occ++;if(sl.stolen)stolen++;});});
   document.getElementById('h-total').textContent=total;document.getElementById('h-occ').textContent=occ;document.getElementById('h-stolen').textContent=stolen;
 }
+
+// ══════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════
 function openModal(secId,idx){const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].frame?showForm(secId,idx,sec.slots[idx].frame):showChoice(secId,idx);}
 function showChoice(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);
@@ -522,14 +626,19 @@ function showScanner(secId,idx){
     else{if(st){st.className='scan-status notfound';st.textContent=`"${code}" non trouvé`;}setTimeout(()=>showForm(secId,idx,{upc:code}),800);}});}
 function stopScanner(){if(scannerRunning){try{Quagga.stop();}catch(e){}scannerRunning=false;}}
 function closeModal(){stopScanner();document.getElementById('modal-root').innerHTML='';}
-function saveFrame(secId,idx){
+async function saveFrame(secId,idx){
   const name=document.getElementById('f-name').value.trim();
   if(!name){document.getElementById('f-name').style.borderColor='#ef4444';document.getElementById('f-name').focus();return;}
   const sec=currentStore.sections.find(s=>s.id===secId);
   sec.slots[idx].frame={upc:document.getElementById('f-upc').value.trim(),type:document.getElementById('f-type').value.trim(),name,color:document.getElementById('f-color').value.trim(),size:document.getElementById('f-size').value.trim()};
-  sec.slots[idx].stolen=false;closeModal();renderPanel();saveLocal();}
-function removeFrame(secId,idx){currentStore.sections.find(s=>s.id===secId).slots[idx]={frame:null,stolen:false};closeModal();renderPanel();saveLocal();}
-function markStolen(secId,idx){const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].stolen=!sec.slots[idx].stolen;closeModal();renderPanel();saveLocal();}
+  sec.slots[idx].stolen=false;closeModal();renderPanel();
+  await syncToSheets();}
+async function removeFrame(secId,idx){
+  currentStore.sections.find(s=>s.id===secId).slots[idx]={frame:null,stolen:false};
+  closeModal();renderPanel();await syncToSheets();}
+async function markStolen(secId,idx){
+  const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].stolen=!sec.slots[idx].stolen;
+  closeModal();renderPanel();await syncToSheets();}
 </script>
 </body>
 </html>
