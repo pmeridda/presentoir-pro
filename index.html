@@ -236,31 +236,42 @@ const GAS_URL   = 'https://script.google.com/macros/s/AKfycbyIyFjsjRyuH0qVno_QlZ
 // ══════════════════════════════════════
 // APPS SCRIPT — lecture/écriture Sheets
 // ══════════════════════════════════════
-// JSONP — contourne le blocage CORS de Apps Script
+// Appel Apps Script — JSONP pour les lectures, no-cors pour les écritures
 function gasCall(action, payload) {
+  const isWrite = action === 'saveConfig' || action === 'savePresentoir';
+  if (isWrite) {
+    // Pour les sauvegardes : no-cors (pas de réponse mais ça marche sur tous les appareils)
+    const url = GAS_URL + '?action=' + encodeURIComponent(action)
+              + '&data=' + encodeURIComponent(JSON.stringify(payload || {}));
+    return fetch(url, { mode: 'no-cors' })
+      .then(() => ({ ok: true }))
+      .catch(() => ({ ok: false }));
+  }
+  // Pour les lectures : JSONP
   return new Promise((resolve, reject) => {
     const cbName = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
     const script = document.createElement('script');
     const timeout = setTimeout(() => {
       delete window[cbName];
-      document.body.removeChild(script);
-      reject(new Error('Timeout'));
-    }, 15000);
-
+      if (document.body.contains(script)) document.body.removeChild(script);
+      resolve(null); // Timeout → fallback local
+    }, 8000);
     window[cbName] = (data) => {
       clearTimeout(timeout);
       delete window[cbName];
-      document.body.removeChild(script);
+      if (document.body.contains(script)) document.body.removeChild(script);
       resolve(data);
     };
-
     const url = GAS_URL
       + '?action=' + encodeURIComponent(action)
       + '&data='   + encodeURIComponent(JSON.stringify(payload || {}))
       + '&callback=' + cbName;
-
     script.src = url;
-    script.onerror = () => { clearTimeout(timeout); delete window[cbName]; reject(new Error('Script error')); };
+    script.onerror = () => {
+      clearTimeout(timeout);
+      delete window[cbName];
+      resolve(null);
+    };
     document.body.appendChild(script);
   });
 }
@@ -366,15 +377,31 @@ function loadFromLocal() {
 // INIT
 // ══════════════════════════════════════
 window.addEventListener('load', async () => {
-  document.getElementById('loading-txt').textContent = 'Synchronisation avec Google Sheets...';
-  loadFromLocal(); // Chargement immédiat depuis le cache local
-  const loaded = await loadFromSheets(); // Puis synchronisation avec Sheets
-  if (!loaded && stores.length === 0) {
-    // Fallback: données locales seulement
-  }
+  document.getElementById('loading-txt').textContent = 'Chargement...';
+  // 1. Charger immédiatement depuis le cache local (instantané)
+  loadFromLocal();
   renderHome();
   show('screen-home');
+  // 2. Synchroniser avec Sheets en arrière-plan (sans bloquer)
+  syncInBackground();
 });
+
+async function syncInBackground() {
+  try {
+    setSyncState('syncing');
+    const loaded = await Promise.race([
+      loadFromSheets(),
+      new Promise(resolve => setTimeout(() => resolve(false), 10000)) // timeout 10s
+    ]);
+    if (loaded) {
+      renderHome(); // Rafraîchir l'affichage avec les données Sheets
+    }
+    setSyncState('ok');
+  } catch(e) {
+    console.error('Background sync failed:', e);
+    setSyncState('ok'); // Afficher OK quand même — données locales disponibles
+  }
+}
 
 // ══════════════════════════════════════
 // NAVIGATION
