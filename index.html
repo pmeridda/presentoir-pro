@@ -26,6 +26,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .store-name{font-size:14px;font-weight:500;}
 .store-meta{font-size:11px;color:#aaa;margin-top:2px;}
 .store-arrow{font-size:18px;color:#ccc;}
+.store-actions{display:flex;align-items:center;gap:6px;}
+.btn-store-edit{background:none;border:1px solid #e0e0e0;border-radius:7px;padding:5px 9px;font-size:12px;color:#555;cursor:pointer;transition:all 0.15s;}
+.btn-store-edit:hover{border-color:#0f9d58;color:#0f9d58;background:#e6f4ea;}
+.btn-store-del{background:none;border:1px solid #e0e0e0;border-radius:7px;padding:5px 9px;font-size:12px;color:#ef4444;cursor:pointer;transition:all 0.15s;}
+.btn-store-del:hover{border-color:#ef4444;background:#fef2f2;}
 .btn-new-store{width:100%;padding:14px;border-radius:12px;border:1.5px dashed #ccc;background:transparent;color:#555;font-size:14px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
 .btn-new-store:hover{border-color:#0f9d58;color:#0f9d58;background:#e6f4ea;}
 .sync-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:#e6f4ea;color:#0f9d58;border:1px solid #a8d5b5;}
@@ -432,18 +437,78 @@ function renderHome() {
     return;
   }
   list.innerHTML='';
-  stores.forEach(store => {
+  stores.forEach((store, storeIdx) => {
     const total  = store.sections.reduce((a,s)=>a+s.slots.length,0);
     const occ    = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.frame).length,0);
     const stolen = store.sections.reduce((a,s)=>a+s.slots.filter(sl=>sl.stolen).length,0);
     const card = document.createElement('div'); card.className='store-card';
-    card.innerHTML=`<div class="store-card-left"><div class="store-avatar">👓</div><div>
-      <div class="store-name">${store.name}</div>
-      <div class="store-meta">${occ}/${total} occupés${stolen?` · <span style="color:#ef4444">${stolen} vol(s)</span>`:''}</div>
-      </div></div><div class="store-arrow">›</div>`;
-    card.onclick=()=>loadStore(store);
+    card.innerHTML=`
+      <div class="store-card-left" style="flex:1;cursor:pointer">
+        <div class="store-avatar">👓</div>
+        <div>
+          <div class="store-name">${store.name}</div>
+          <div class="store-meta">${occ}/${total} occupés${stolen?` · <span style="color:#ef4444">${stolen} vol(s)</span>`:''}</div>
+        </div>
+      </div>
+      <div class="store-actions">
+        <button class="btn-store-edit" onclick="event.stopPropagation();editStore(${storeIdx})">✏️ Modifier</button>
+        <button class="btn-store-del" onclick="event.stopPropagation();deleteStore(${storeIdx})">🗑 Supprimer</button>
+        <div class="store-arrow">›</div>
+      </div>`;
+    card.querySelector('.store-card-left').onclick = () => loadStore(store);
     list.appendChild(card);
   });
+}
+
+// ══════════════════════════════════════
+// MODIFIER / SUPPRIMER MAGASIN
+// ══════════════════════════════════════
+function editStore(idx) {
+  const store = stores[idx];
+  document.getElementById('modal-root').innerHTML=`
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3>Modifier le magasin</h3>
+      <div class="modal-sub">Changer le nom du magasin</div>
+      <label>Nom du magasin</label>
+      <input type="text" id="edit-store-name" value="${store.name}" placeholder="Nom du magasin">
+      <div class="modal-actions">
+        <button onclick="closeModal()">Annuler</button>
+        <button class="btn-save" onclick="saveStoreName(${idx})">Enregistrer</button>
+      </div>
+    </div>
+  </div>`;
+  setTimeout(()=>{const i=document.getElementById('edit-store-name');if(i){i.focus();i.select();}},100);
+}
+
+async function saveStoreName(idx) {
+  const name = document.getElementById('edit-store-name').value.trim();
+  if (!name) return;
+  stores[idx].name = name;
+  closeModal(); renderHome();
+  await syncToSheets();
+}
+
+function deleteStore(idx) {
+  const store = stores[idx];
+  document.getElementById('modal-root').innerHTML=`
+  <div class="modal-bg" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3>Supprimer le magasin</h3>
+      <div class="modal-sub">Cette action est irréversible.</div>
+      <p style="font-size:13px;color:#555;margin-bottom:0.5rem;">Veux-tu vraiment supprimer <strong>${store.name}</strong> et toutes ses données ?</p>
+      <div class="modal-actions">
+        <button onclick="closeModal()">Annuler</button>
+        <button class="btn-stolen" onclick="confirmDeleteStore(${idx})">🗑 Supprimer définitivement</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function confirmDeleteStore(idx) {
+  stores.splice(idx, 1);
+  closeModal(); renderHome();
+  await syncToSheets();
 }
 
 // ══════════════════════════════════════
