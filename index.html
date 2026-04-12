@@ -33,9 +33,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .btn-store-del:hover{border-color:#ef4444;background:#fef2f2;}
 .btn-new-store{width:100%;padding:14px;border-radius:12px;border:1.5px dashed #ccc;background:transparent;color:#555;font-size:14px;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;}
 .btn-new-store:hover{border-color:#0f9d58;color:#0f9d58;background:#e6f4ea;}
-.sync-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:#e6f4ea;color:#0f9d58;border:1px solid #a8d5b5;}
+.sync-badge{font-size:10px;padding:3px 10px;border-radius:20px;background:#e6f4ea;color:#0f9d58;border:1px solid #a8d5b5;transition:all 0.3s;}
 .sync-badge.syncing{background:#fffbeb;color:#92400e;border-color:#fcd34d;}
 .sync-badge.error{background:#fef2f2;color:#b91c1c;border-color:#fca5a5;}
+.sync-badge.offline{background:#f3f4f6;color:#6b7280;border-color:#d1d5db;}
+.sync-badge.pending{background:#fffbeb;color:#92400e;border-color:#fcd34d;}
 #screen-setup{display:none;min-height:100vh;}
 .setup-header{background:#111;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;}
 .setup-header h2{font-size:15px;font-weight:500;}
@@ -85,9 +87,11 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .hstat{font-size:11px;color:rgba(255,255,255,0.6);}
 .hstat span{color:#fff;font-weight:500;margin-left:3px;}
 .hstat span.red{color:#fca5a5;}
-.sync-ind{font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.25);white-space:nowrap;}
-.sync-ind.syncing{background:rgba(252,211,77,0.2);color:#fcd34d;}
-.sync-ind.error{background:rgba(239,68,68,0.2);color:#fca5a5;}
+.sync-ind{font-size:10px;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,0.15);color:rgba(255,255,255,0.9);border:1px solid rgba(255,255,255,0.25);white-space:nowrap;cursor:default;transition:all 0.3s;}
+.sync-ind.syncing{background:rgba(252,211,77,0.25);color:#fcd34d;border-color:rgba(252,211,77,0.4);}
+.sync-ind.error{background:rgba(239,68,68,0.2);color:#fca5a5;border-color:rgba(239,68,68,0.3);}
+.sync-ind.offline{background:rgba(107,114,128,0.3);color:rgba(255,255,255,0.5);border-color:rgba(107,114,128,0.4);}
+.sync-ind.pending{background:rgba(252,211,77,0.25);color:#fcd34d;border-color:rgba(252,211,77,0.4);}
 .tab-rows{background:#1a1a1a;border-bottom:1px solid #333;}
 .tab-row{display:flex;align-items:center;gap:2px;padding:5px 12px 0;overflow-x:auto;scrollbar-width:none;border-top:1px solid #252525;}
 .tab-row:first-child{border-top:none;}
@@ -163,9 +167,15 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
 .scan-status.found{color:#065f46;background:#ecfdf5;}
 .scan-status.notfound{color:#7c3aed;background:#f5f3ff;}
 .btn-cancel-scan{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f5f5f5;cursor:pointer;font-size:13px;color:#666;}
+
+/* ── Toast de mise à jour ── */
+.update-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:30px;font-size:13px;z-index:500;transition:transform 0.3s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:10px;box-shadow:0 4px 20px rgba(0,0,0,.3);}
+.update-toast.show{transform:translateX(-50%) translateY(0);}
+.update-toast button{background:#0f9d58;border:none;color:#fff;padding:4px 12px;border-radius:20px;cursor:pointer;font-size:12px;}
 </style>
 </head>
 <body>
+
 <div id="screen-loading"><div class="spinner"></div><div class="loading-txt" id="loading-txt">Chargement...</div></div>
 <div id="screen-home">
   <div class="home-hero"><h1>Présentoir Pro</h1><p>Ray-Ban · Synchronisé sur tous les appareils</p></div>
@@ -175,6 +185,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
     <button class="btn-new-store" onclick="startSetup()"><span style="font-size:18px">+</span> Configurer un nouveau magasin</button>
   </div>
 </div>
+
 <div id="screen-setup">
   <div class="setup-header"><button class="btn-back" onclick="goHome()">←</button><h2>Nouveau magasin</h2></div>
   <div class="setup-progress"><div class="setup-bar" id="setup-bar" style="width:25%"></div></div>
@@ -211,6 +222,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
     </div>
   </div>
 </div>
+
 <div id="screen-app">
   <div class="app-header">
     <div class="app-header-left">
@@ -218,7 +230,7 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
       <div><div class="app-store-label" id="app-store-label"></div><div class="app-title">Présentoir</div></div>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span class="sync-ind" id="sync-ind">● Sheets</span>
+      <span class="sync-ind" id="sync-ind" title="Cliquer pour forcer la sync" onclick="SyncManager.flushNow()">● Sheets</span>
       <div class="header-stats">
         <div class="hstat">Total<span id="h-total">0</span></div>
         <div class="hstat">Occupés<span id="h-occ">0</span></div>
@@ -229,81 +241,32 @@ body{font-family:system-ui,-apple-system,sans-serif;background:#f0f0ec;color:#22
   <div class="tab-rows" id="tab-rows"></div>
   <div class="content" id="content"></div>
 </div>
+
 <div id="modal-root"></div>
+<!-- Toast de mise à jour distante -->
+<div class="update-toast" id="update-toast">
+  🔄 Nouvelles données disponibles
+  <button onclick="applyRemoteUpdate()">Actualiser</button>
+</div>
+
 <script>
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // CONFIG
-// ══════════════════════════════════════
-const SHEET_ID  = '1N7yl4yyNL_Rp7R5xrJ2S7V0QDvnhsP1N7mgqm_jn1Sk';
-const API_KEY   = 'AIzaSyAxdV_ZBXUQrCgdG7MCDF6CGWZLV7LQch0';
-const GAS_URL   = 'https://script.google.com/macros/s/AKfycbyIyFjsjRyuH0qVno_QlZjl_o16BXbcuiZmyzK46HzcUNa6tuQfPxWHIllgfxpw3Kmb/exec';
+// ══════════════════════════════════════════════════════════════
+const SHEET_ID = '1N7yl4yyNL_Rp7R5xrJ2S7V0QDvnhsP1N7mgqm_jn1Sk';
+const API_KEY  = 'AIzaSyAxdV_ZBXUQrCgdG7MCDF6CGWZLV7LQch0';
+const GAS_URL  = 'https://script.google.com/macros/s/AKfycbyIyFjsjRyuH0qVno_QlZjl_o16BXbcuiZmyzK46HzcUNa6tuQfPxWHIllgfxpw3Kmb/exec';
 
-// ══════════════════════════════════════
-// APPS SCRIPT — lecture/écriture Sheets
-// ══════════════════════════════════════
-// Appel Apps Script — JSONP pour les lectures, no-cors pour les écritures
-function gasCall(action, payload) {
-  const isWrite = action === 'saveConfig' || action === 'savePresentoir';
-  if (isWrite) {
-    // Pour les sauvegardes : no-cors (pas de réponse mais ça marche sur tous les appareils)
-    const url = GAS_URL + '?action=' + encodeURIComponent(action)
-              + '&data=' + encodeURIComponent(JSON.stringify(payload || {}));
-    return fetch(url, { mode: 'no-cors' })
-      .then(() => ({ ok: true }))
-      .catch(() => ({ ok: false }));
-  }
-  // Pour les lectures : JSONP
-  return new Promise((resolve, reject) => {
-    const cbName = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-    const script = document.createElement('script');
-    const timeout = setTimeout(() => {
-      delete window[cbName];
-      if (document.body.contains(script)) document.body.removeChild(script);
-      resolve(null); // Timeout → fallback local
-    }, 8000);
-    window[cbName] = (data) => {
-      clearTimeout(timeout);
-      delete window[cbName];
-      if (document.body.contains(script)) document.body.removeChild(script);
-      resolve(data);
-    };
-    const url = GAS_URL
-      + '?action=' + encodeURIComponent(action)
-      + '&data='   + encodeURIComponent(JSON.stringify(payload || {}))
-      + '&callback=' + cbName;
-    script.src = url;
-    script.onerror = () => {
-      clearTimeout(timeout);
-      delete window[cbName];
-      resolve(null);
-    };
-    document.body.appendChild(script);
-  });
-}
+const POLL_INTERVAL   = 30000; // 30s entre chaque poll
+const WRITE_COOLDOWN  = 8000;  // 8s après une écriture → skip le poll
+const RETRY_DELAYS    = [5000, 15000, 30000, 60000]; // backoff exponentiel
 
-async function lookupUPC(upc) {
-  try {
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Inventaire!A:E?key=${API_KEY}`;
-    const res  = await fetch(url);
-    const data = await res.json();
-    if (!data.values) return null;
-    const upcStr = String(upc).trim();
-    for (let i = 2; i < data.values.length; i++) {
-      const row = data.values[i];
-      if (row && String(row[0]).trim() === upcStr)
-        return {upc:row[0],type:row[1]||'',name:row[2]||'',color:row[3]||'',size:row[4]||''};
-    }
-  } catch(e) { console.error(e); }
-  return null;
-}
-
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // ÉTAT
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 let stores = [];
 let currentStore = null, activeTab = null, scannerRunning = false, setupWallIdx = 0;
 let setupConfig = {type:'lunetterie',name:'',walls:[],vitrines:[]};
-let syncPending = false;
 
 const LT = {
   walls:[
@@ -320,116 +283,344 @@ const LT = {
   vitrines:[{name:'Vitrine 1',drawers:6,drawerCols:3,drawerRows:4},{name:'Vitrine 2',drawers:6,drawerCols:3,drawerRows:4}]
 };
 
-// ══════════════════════════════════════
-// SYNC — Google Sheets via Apps Script
-// ══════════════════════════════════════
-function buildSlotsPayload() {
-  const slots = [];
-  stores.forEach(store => store.sections.forEach(sec => sec.slots.forEach((sl, idx) => {
-    if (sl.frame) slots.push({sectionId:sec.id, idx, frame:sl.frame, stolen:sl.stolen||false});
-  })));
-  return slots;
-}
+// ══════════════════════════════════════════════════════════════
+// ██████████  SYNC MANAGER  ██████████
+// ══════════════════════════════════════════════════════════════
+const SyncManager = (() => {
+  const QUEUE_KEY    = 'pp_write_queue';
+  const TS_KEY       = 'pp_last_known_ts';
+  const STORES_KEY   = 'pp_stores';
+  const SLOTS_KEY    = 'pp_slots';
 
-async function syncToSheets() {
-  setSyncState('syncing');
-  try {
-    await gasCall('saveConfig', {stores});
-    await gasCall('savePresentoir', {slots: buildSlotsPayload()});
-    localStorage.setItem('pp_stores', JSON.stringify(stores));
-    localStorage.setItem('pp_slots', JSON.stringify(buildSlotsPayload()));
-    setSyncState('ok');
-  } catch(e) {
-    console.error('Sync error:', e);
-    localStorage.setItem('pp_stores', JSON.stringify(stores));
-    localStorage.setItem('pp_slots', JSON.stringify(buildSlotsPayload()));
-    setSyncState('error');
+  let _lastWriteAt   = 0;   // timestamp de la dernière écriture locale
+  let _knownRemoteTs = parseInt(localStorage.getItem(TS_KEY) || '0');
+  let _pollTimer     = null;
+  let _retryTimer    = null;
+  let _retryCount    = 0;
+  let _isFlushing    = false;
+  let _pendingRemote = null; // données distantes en attente d'approbation
+
+  // ── Queue persistante ──────────────────────────────────────
+  function getQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch { return []; }
   }
-}
+  function saveQueue(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+  function enqueue(action, payload) {
+    const q = getQueue();
+    // Fusionner : si même action déjà en queue → remplacer (on garde la dernière version)
+    const existing = q.findIndex(i => i.action === action);
+    const item = { action, payload, enqueuedAt: Date.now() };
+    if (existing >= 0) q[existing] = item; else q.push(item);
+    saveQueue(q);
+    _updateBadge();
+  }
 
-async function loadFromSheets() {
-  try {
-    setSyncState('syncing');
-    const cfg = await gasCall('loadConfig', {});
-    if (cfg && cfg.config && cfg.config.stores) {
-      stores = cfg.config.stores;
-      const pr = await gasCall('loadPresentoir', {});
-      if (pr && pr.slots) applySlots(pr.slots);
-      localStorage.setItem('pp_stores', JSON.stringify(stores));
-      setSyncState('ok');
-      return true;
+  // ── JSONP read ─────────────────────────────────────────────
+  function gasRead(action, data) {
+    return new Promise((resolve) => {
+      const cbName = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+      const script = document.createElement('script');
+      const timeout = setTimeout(() => {
+        delete window[cbName];
+        script.remove();
+        resolve(null);
+      }, 10000);
+      window[cbName] = (result) => {
+        clearTimeout(timeout);
+        delete window[cbName];
+        script.remove();
+        resolve(result);
+      };
+      script.onerror = () => { clearTimeout(timeout); delete window[cbName]; resolve(null); };
+      script.src = GAS_URL
+        + '?action=' + encodeURIComponent(action)
+        + '&data='   + encodeURIComponent(JSON.stringify(data || {}))
+        + '&callback=' + cbName;
+      document.body.appendChild(script);
+    });
+  }
+
+  // ── Écriture via fetch no-cors (+ vérification par re-lecture) ──
+  async function gasWrite(action, payload) {
+    const url = GAS_URL
+      + '?action=' + encodeURIComponent(action)
+      + '&data='   + encodeURIComponent(JSON.stringify(payload));
+    try {
+      await fetch(url, { mode: 'no-cors' });
+      // no-cors ne retourne pas de corps → vérifier via une re-lecture du timestamp
+      await new Promise(r => setTimeout(r, 1500)); // laisser le temps au GAS
+      const check = await gasRead('getLastModified', {});
+      if (check && check.lastModified && check.lastModified > _knownRemoteTs) {
+        _knownRemoteTs = check.lastModified;
+        localStorage.setItem(TS_KEY, String(_knownRemoteTs));
+        return true;
+      }
+      return true; // on assume OK si pas de réponse (no-cors)
+    } catch {
+      return false;
     }
-  } catch(e) { console.error('Load error:', e); }
-  return false;
+  }
+
+  // ── Flush : vider la queue ─────────────────────────────────
+  async function flush() {
+    if (_isFlushing) return;
+    const q = getQueue();
+    if (!q.length) return;
+    if (!navigator.onLine) { _updateBadge(); return; }
+    _isFlushing = true;
+    _setState('syncing');
+
+    let success = true;
+    for (const item of q) {
+      const ok = await gasWrite(item.action, item.payload);
+      if (!ok) { success = false; break; }
+    }
+
+    if (success) {
+      saveQueue([]);
+      _lastWriteAt = Date.now();
+      _retryCount  = 0;
+      _setState('ok');
+      // Sauvegarder aussi en local
+      _saveLocal();
+    } else {
+      // Retry avec backoff
+      const delay = RETRY_DELAYS[Math.min(_retryCount, RETRY_DELAYS.length - 1)];
+      _retryCount++;
+      _setState('error');
+      clearTimeout(_retryTimer);
+      _retryTimer = setTimeout(() => { _isFlushing = false; flush(); }, delay);
+    }
+    _isFlushing = false;
+    _updateBadge();
+  }
+
+  // ── Poll : vérifier si un autre appareil a modifié ────────
+  async function poll() {
+    if (!navigator.onLine) return;
+    // Skip si on vient d'écrire (évite d'écraser notre propre écriture)
+    if (Date.now() - _lastWriteAt < WRITE_COOLDOWN) return;
+    // Skip si queue non vide (on a des écriture en attente)
+    if (getQueue().length > 0) return;
+
+    const result = await gasRead('getLastModified', {});
+    if (!result || !result.lastModified) return;
+
+    const remoteTs = result.lastModified;
+    if (remoteTs > _knownRemoteTs) {
+      // Des données plus récentes existent → charger et proposer à l'utilisateur
+      _knownRemoteTs = remoteTs;
+      localStorage.setItem(TS_KEY, String(remoteTs));
+      await _loadRemoteData();
+    }
+  }
+
+  async function _loadRemoteData() {
+    const cfg = await gasRead('loadConfig', {});
+    if (!cfg || !cfg.config || !cfg.config.stores) return;
+    const pr = await gasRead('loadPresentoir', {});
+    const remoteStores = cfg.config.stores;
+    if (pr && pr.slots) _applySlots(remoteStores, pr.slots);
+
+    // Si écran d'accueil → appliquer silencieusement
+    const homeVisible = document.getElementById('screen-home').style.display !== 'none';
+    if (homeVisible) {
+      stores = remoteStores;
+      _saveLocal();
+      renderHome();
+      return;
+    }
+    // Sinon → proposer via toast (l'utilisateur est en train de travailler)
+    _pendingRemote = remoteStores;
+    _showUpdateToast();
+  }
+
+  function _applySlots(storeArr, slots) {
+    slots.forEach(sl => storeArr.forEach(store => {
+      const sec = store.sections.find(s => s.id === sl.sectionId);
+      if (sec && sec.slots[sl.idx] !== undefined)
+        sec.slots[sl.idx] = { frame: sl.frame, stolen: sl.stolen || false };
+    }));
+  }
+
+  function _saveLocal() {
+    localStorage.setItem(STORES_KEY, JSON.stringify(stores));
+    localStorage.setItem(SLOTS_KEY, JSON.stringify(_buildSlotsPayload()));
+  }
+
+  function _buildSlotsPayload() {
+    const slots = [];
+    stores.forEach(store => store.sections.forEach(sec => sec.slots.forEach((sl, idx) => {
+      if (sl.frame) slots.push({ sectionId: sec.id, idx, frame: sl.frame, stolen: sl.stolen || false });
+    })));
+    return slots;
+  }
+
+  // ── Toast de mise à jour ───────────────────────────────────
+  function _showUpdateToast() {
+    document.getElementById('update-toast').classList.add('show');
+    setTimeout(() => document.getElementById('update-toast').classList.remove('show'), 12000);
+  }
+
+  // ── Badge / indicateur ────────────────────────────────────
+  function _setState(state) {
+    const pending = getQueue().length;
+    const ids = ['sync-badge', 'sync-ind'];
+    ids.forEach(id => {
+      const el = document.getElementById(id); if (!el) return;
+      el.className = el.className.replace(/\s*(syncing|error|offline|pending)/g, '');
+      if (state === 'syncing') {
+        el.classList.add('syncing'); el.textContent = '↻ Sync...';
+      } else if (state === 'error') {
+        el.classList.add('error');
+        el.textContent = pending ? `⚠ Erreur · ${pending} en attente` : '⚠ Erreur sync';
+      } else if (state === 'offline') {
+        el.classList.add('offline');
+        el.textContent = pending ? `✈ Hors ligne · ${pending} en attente` : '✈ Hors ligne';
+      } else {
+        el.textContent = '● Google Sheets';
+      }
+    });
+  }
+
+  function _updateBadge() {
+    if (!navigator.onLine) { _setState('offline'); return; }
+    const pending = getQueue().length;
+    if (pending > 0) { _setState('pending'); return; }
+    _setState('ok');
+  }
+
+  // ── API publique ──────────────────────────────────────────
+  return {
+    init() {
+      // Charger depuis local immédiatement
+      try { const s = localStorage.getItem(STORES_KEY); if (s) stores = JSON.parse(s); } catch {}
+      try {
+        const sl = localStorage.getItem(SLOTS_KEY);
+        if (sl) {
+          const slots = JSON.parse(sl);
+          slots.forEach(sl => stores.forEach(store => {
+            const sec = store.sections.find(s => s.id === sl.sectionId);
+            if (sec && sec.slots[sl.idx] !== undefined)
+              sec.slots[sl.idx] = { frame: sl.frame, stolen: sl.stolen || false };
+          }));
+        }
+      } catch {}
+
+      // Écouter online/offline
+      window.addEventListener('online', () => { _updateBadge(); flush(); });
+      window.addEventListener('offline', () => _setState('offline'));
+
+      // Poll périodique
+      _pollTimer = setInterval(poll, POLL_INTERVAL);
+
+      // Flush la queue au démarrage (si éléments en attente depuis un crash)
+      setTimeout(flush, 2000);
+
+      // Sync initiale depuis Sheets en arrière-plan
+      this.syncFromSheets();
+    },
+
+    async syncFromSheets() {
+      _setState('syncing');
+      const cfg = await gasRead('loadConfig', {});
+      if (cfg && cfg.config && cfg.config.stores) {
+        const pr = await gasRead('loadPresentoir', {});
+        stores = cfg.config.stores;
+        if (pr && pr.slots) _applySlots(stores, pr.slots);
+        _saveLocal();
+        if (cfg.lastModified) {
+          _knownRemoteTs = cfg.lastModified;
+          localStorage.setItem(TS_KEY, String(_knownRemoteTs));
+        }
+        _setState('ok');
+        renderHome();
+        return true;
+      }
+      _setState(navigator.onLine ? 'ok' : 'offline');
+      return false;
+    },
+
+    // Appeler pour toute modification → remplace syncToSheets()
+    write(stores_data) {
+      const slots = [];
+      stores_data.forEach(store => store.sections.forEach(sec => sec.slots.forEach((sl, idx) => {
+        if (sl.frame) slots.push({ sectionId: sec.id, idx, frame: sl.frame, stolen: sl.stolen || false });
+      })));
+      // Sauvegarder immédiatement en local
+      localStorage.setItem(STORES_KEY, JSON.stringify(stores_data));
+      localStorage.setItem(SLOTS_KEY, JSON.stringify(slots));
+      // Mettre en queue les deux écritures GAS
+      enqueue('saveConfig', { stores: stores_data });
+      enqueue('savePresentoir', { slots });
+      // Tenter de flusher
+      flush();
+    },
+
+    // Forcer la sync maintenant (clic sur badge)
+    async flushNow() {
+      _setState('syncing');
+      await flush();
+      if (!getQueue().length) await poll();
+    },
+
+    getQueue,
+    saveLocal: _saveLocal,
+  };
+})();
+
+// Appliquer les données distantes quand l'utilisateur clique "Actualiser"
+function applyRemoteUpdate() {
+  document.getElementById('update-toast').classList.remove('show');
+  if (!SyncManager._pendingRemote) return; // fallback
+  // Recharger proprement
+  SyncManager.syncFromSheets().then(() => {
+    if (currentStore) {
+      const refreshed = stores.find(s => s.id === currentStore.id);
+      if (refreshed) { currentStore = refreshed; renderPanel(); updateStats(); }
+    }
+  });
 }
 
-function applySlots(slots) {
-  slots.forEach(sl => stores.forEach(store => {
-    const sec = store.sections.find(s => s.id === sl.sectionId);
-    if (sec && sec.slots[sl.idx] !== undefined)
-      sec.slots[sl.idx] = {frame:sl.frame, stolen:sl.stolen||false};
-  }));
+// ── Lookup UPC ─────────────────────────────────────────────────
+async function lookupUPC(upc) {
+  try {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Inventaire!A:E?key=${API_KEY}`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.values) return null;
+    const upcStr = String(upc).trim();
+    for (let i = 2; i < data.values.length; i++) {
+      const row = data.values[i];
+      if (row && String(row[0]).trim() === upcStr)
+        return { upc:row[0], type:row[1]||'', name:row[2]||'', color:row[3]||'', size:row[4]||'' };
+    }
+  } catch(e) { console.error(e); }
+  return null;
 }
 
-function loadFromLocal() {
-  const s = localStorage.getItem('pp_stores');
-  if (s) { stores = JSON.parse(s); }
-  const sl = localStorage.getItem('pp_slots');
-  if (sl) applySlots(JSON.parse(sl));
-}
-
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // INIT
-// ══════════════════════════════════════
-window.addEventListener('load', async () => {
+// ══════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
   document.getElementById('loading-txt').textContent = 'Chargement...';
-  // 1. Charger immédiatement depuis le cache local (instantané)
-  loadFromLocal();
+  SyncManager.init();
   renderHome();
   show('screen-home');
-  // 2. Synchroniser avec Sheets en arrière-plan (sans bloquer)
-  syncInBackground();
 });
 
-async function syncInBackground() {
-  try {
-    setSyncState('syncing');
-    const loaded = await Promise.race([
-      loadFromSheets(),
-      new Promise(resolve => setTimeout(() => resolve(false), 10000)) // timeout 10s
-    ]);
-    if (loaded) {
-      renderHome(); // Rafraîchir l'affichage avec les données Sheets
-    }
-    setSyncState('ok');
-  } catch(e) {
-    console.error('Background sync failed:', e);
-    setSyncState('ok'); // Afficher OK quand même — données locales disponibles
-  }
-}
-
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // NAVIGATION
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function show(id) {
   ['screen-loading','screen-home','screen-setup','screen-app'].forEach(s=>document.getElementById(s).style.display='none');
   document.getElementById(id).style.display = id==='screen-home'?'flex':'block';
 }
-function goHome(){stopScanner();renderHome();show('screen-home');}
+function goHome(){ stopScanner(); renderHome(); show('screen-home'); }
 
-function setSyncState(state) {
-  ['sync-badge','sync-ind'].forEach(id => {
-    const el = document.getElementById(id); if(!el) return;
-    el.className = el.className.replace(/\s*(syncing|error)/g,'');
-    if(state==='syncing'){el.classList.add('syncing');el.textContent='↻ Sync...';}
-    else if(state==='error'){el.classList.add('error');el.textContent='⚠ Hors ligne';}
-    else {el.textContent='● Google Sheets';}
-  });
-}
-
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // ACCUEIL
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function renderHome() {
   const list = document.getElementById('store-list');
   if (!stores.length) {
@@ -460,9 +651,9 @@ function renderHome() {
   });
 }
 
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // MODIFIER / SUPPRIMER MAGASIN
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function editStore(idx) {
   const store = stores[idx];
   document.getElementById('modal-root').innerHTML=`
@@ -486,7 +677,7 @@ async function saveStoreName(idx) {
   if (!name) return;
   stores[idx].name = name;
   closeModal(); renderHome();
-  await syncToSheets();
+  SyncManager.write(stores);
 }
 
 function deleteStore(idx) {
@@ -508,12 +699,12 @@ function deleteStore(idx) {
 async function confirmDeleteStore(idx) {
   stores.splice(idx, 1);
   closeModal(); renderHome();
-  await syncToSheets();
+  SyncManager.write(stores);
 }
 
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // SETUP
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function startSetup(){
   setupConfig={type:'lunetterie',name:'',walls:[],vitrines:[]};setupWallIdx=0;
   document.querySelectorAll('.setup-step').forEach(s=>s.classList.remove('active'));
@@ -594,13 +785,13 @@ async function finishSetup(){
       slots:Array.from({length:v.drawers*v.drawerCols*v.drawerRows},()=>({frame:null,stolen:false}))});});
   const store={id:'store_'+Date.now(),name,type:setupConfig.type,wallNames:setupConfig.walls.map(w=>w.name),sections};
   stores.push(store);
-  await syncToSheets();
+  SyncManager.write(stores);
   loadStore(store);
 }
 
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // APP
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function loadStore(store){
   currentStore=store;activeTab=null;
   document.getElementById('app-store-label').textContent=store.name;
@@ -677,12 +868,14 @@ function renderVitrine(sec,container){
 function updateStats(){
   let total=0,occ=0,stolen=0;
   currentStore.sections.forEach(s=>{total+=s.slots.length;s.slots.forEach(sl=>{if(sl.frame)occ++;if(sl.stolen)stolen++;});});
-  document.getElementById('h-total').textContent=total;document.getElementById('h-occ').textContent=occ;document.getElementById('h-stolen').textContent=stolen;
+  document.getElementById('h-total').textContent=total;
+  document.getElementById('h-occ').textContent=occ;
+  document.getElementById('h-stolen').textContent=stolen;
 }
 
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // MODALS
-// ══════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 function openModal(secId,idx){const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].frame?showForm(secId,idx,sec.slots[idx].frame):showChoice(secId,idx);}
 function showChoice(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);
@@ -747,13 +940,16 @@ async function saveFrame(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);
   sec.slots[idx].frame={upc:document.getElementById('f-upc').value.trim(),type:document.getElementById('f-type').value.trim(),name,color:document.getElementById('f-color').value.trim(),size:document.getElementById('f-size').value.trim()};
   sec.slots[idx].stolen=false;closeModal();renderPanel();
-  await syncToSheets();}
+  SyncManager.write(stores);
+}
 async function removeFrame(secId,idx){
   currentStore.sections.find(s=>s.id===secId).slots[idx]={frame:null,stolen:false};
-  closeModal();renderPanel();await syncToSheets();}
+  closeModal();renderPanel();SyncManager.write(stores);
+}
 async function markStolen(secId,idx){
   const sec=currentStore.sections.find(s=>s.id===secId);sec.slots[idx].stolen=!sec.slots[idx].stolen;
-  closeModal();renderPanel();await syncToSheets();}
+  closeModal();renderPanel();SyncManager.write(stores);
+}
 </script>
 </body>
 </html>
